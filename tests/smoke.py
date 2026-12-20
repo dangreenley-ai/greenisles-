@@ -14,14 +14,14 @@ CHROME = os.environ.get("CHROME")  # optional path to a Chrome binary
 
 SCRIPT = """async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),out=[];S.rate=10;
 const go=async()=>{for(let n=0;n<300&&P.path.length;n++)await w(50)};
-const run=async(k,op,f)=>{const o=objs.filter(f).sort((a,b)=>Math.hypot(a.i-P.i,a.j-P.j)-Math.hypot(b.i-P.i,b.j-P.j))[0];
- interact(o,op);await go();for(let n=0;n<60;n++)tick();out.push([k,S.inv.filter(Boolean).length>0])};
-await run('woodcutting','Chop down',o=>o.type==='tree'&&!o.dep);
-await run('mining','Mine',o=>o.type==='copper'&&!o.dep);
-await run('fishing','Net',o=>o.type==='net');
+const run=async(k,op,f,want)=>{const o=objs.filter(f).sort((a,b)=>Math.hypot(a.i-P.i,a.j-P.j)-Math.hypot(b.i-P.i,b.j-P.j))[0];
+ interact(o,op);await go();for(let n=0;n<400&&!S.inv.some(want);n++){tick();if(!P.action&&!S.inv.some(want)){interact(o,op);await go()}}out.push([k,S.inv.some(want)])};
+await run('woodcutting','Chop down',o=>o.type==='tree'&&!o.dep,i=>i==='logs');
+await run('mining','Mine',o=>o.type==='copper'&&!o.dep,i=>i==='copper_ore');
+await run('fishing','Net',o=>o.type==='net',i=>i==='raw_shrimps');
 const before=objs.filter(o=>o.kind==='fire').length;lightLog(S.inv.indexOf('logs'));for(let n=0;n<40;n++)tick();
 out.push(['firemaking',objs.filter(o=>o.kind==='fire').length>before]);await go();
-cookNearest();await go();for(let n=0;n<80;n++)tick();out.push(['cooking',S.xp.cook>0]);
+for(let q=0;q<6;q++)addItem('raw_shrimps');cookNearest();await go();for(let n=0;n<80;n++)tick();out.push(['cooking',S.xp.cook>0]);
 interact(objs.find(o=>o.kind==='shop'),'Trade');await go();await w(100);out.push(['shop opens',!$('modal').hidden]);
 const c0=S.coins;slotTap(S.inv.findIndex(Boolean));out.push(['selling',S.coins>=c0]);
 S.coins=500;renderShop();$('mb').querySelector('[data-buy="axe"]').click();out.push(['buying',S.tools.axe===1]);

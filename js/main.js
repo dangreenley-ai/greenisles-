@@ -15,19 +15,21 @@ function frame(tn){requestAnimationFrame(frame);const dt=Math.min(.1,(tn-last)/1
  let df=P.face-P.rot;df=Math.atan2(Math.sin(df),Math.cos(df));P.rot+=df*Math.min(1,dt*12);
  pl.g.position.set(P.x,gy(P.x,P.z),P.z);pl.g.rotation.y=P.rot;
  // animation
- const p=P.parts,t=clk;let lL=0,lR=0,aL=0,aR=0,by=0,lean=0;
- if(P.moving){const s=Math.sin(t*12);lL=s*.75;lR=-s*.75;aL=-s*.6;aR=s*.6;by=Math.abs(Math.cos(t*12))*.05}
- else if(P.anim==='wc'){aR=-1.35+Math.sin(t*6.5)*1.1;aL=-.4;lean=.1}
- else if(P.anim==='mine'){aR=-1.5+Math.sin(t*7.5)*1.15;aL=-.5;lean=.18}
- else if(P.anim==='fish'){aR=-1.05+Math.sin(t*1.8)*.08;aL=-.8}
- else if(P.anim==='cook'){aR=-1.15+Math.sin(t*5)*.15;aL=-1.15-Math.sin(t*5)*.15;lean=.08}
- else if(P.anim==='fm'){aR=-.9+Math.sin(t*10)*.35;aL=-.9-Math.sin(t*10)*.35;lean=.35;by=-.1;lL=-.6;lR=-.6}
- else{aL=Math.sin(t*2)*.04;aR=-aL}
- const k=Math.min(1,dt*16);p.lL.rotation.x+=(lL-p.lL.rotation.x)*k;p.lR.rotation.x+=(lR-p.lR.rotation.x)*k;p.aL.rotation.x+=(aL-p.aL.rotation.x)*k;p.aR.rotation.x+=(aR-p.aR.rotation.x)*k;p.body.rotation.x+=(lean-p.body.rotation.x)*k;p.body.position.y+=(by-p.body.position.y)*k;
+ const p=P.parts,t=clk;let lL=0,lR=0,kL=0,kR=0,aL=0,aR=0,eL=-.12,eR=-.12,by=0,lean=0,hy=0;
+ if(P.moving){const s=Math.sin(t*11);lL=s*.6;lR=-s*.6;kL=Math.max(0,Math.sin(t*11+1.6))*1.0+.08;kR=Math.max(0,Math.sin(t*11+1.6+Math.PI))*1.0+.08;aL=-s*.5;aR=s*.5;eL=-.35-Math.max(0,s)*.3;eR=-.35-Math.max(0,-s)*.3;by=Math.abs(Math.cos(t*11))*.045;lean=.06}
+ else if(P.anim==='wc'){const w=Math.sin(t*6.5);aR=-1.4+w*1.05;eR=-.25-Math.max(0,w)*.4;aL=-.7+w*.35;eL=-.9;lean=.1+w*.05;kL=kR=.15}
+ else if(P.anim==='mine'){const w=Math.sin(t*7.5);aR=-1.55+w*1.1;eR=-.2-Math.max(0,w)*.5;aL=-1.1+w*.4;eL=-.8;lean=.2+w*.08;kL=kR=.25;by=-.03}
+ else if(P.anim==='fish'){aR=-1.0+Math.sin(t*1.8)*.08;eR=-.5;aL=-.7;eL=-1.0;hy=-.15}
+ else if(P.anim==='cook'){aR=-.9+Math.sin(t*5)*.12;aL=-.9-Math.sin(t*5)*.12;eL=eR=-.9;lean=.12;hy=-.25}
+ else if(P.anim==='fm'){aR=-.6+Math.sin(t*10)*.3;aL=-.6-Math.sin(t*10)*.3;eL=eR=-.9;lean=.4;by=-.24;lL=lR=-1.25;kL=kR=1.9;hy=-.2}
+ else{const b=Math.sin(t*2);aL=b*.03;aR=-b*.03;eL=eR=-.15-b*.02;by=b*.004;hy=Math.sin(t*.7)*.08}
+ const k=Math.min(1,dt*16),ease=(o,v)=>{o.x+=(v-o.x)*k};
+ ease(p.lL.rotation,lL);ease(p.lR.rotation,lR);ease(p.kL.rotation,kL);ease(p.kR.rotation,kR);ease(p.aL.rotation,aL);ease(p.aR.rotation,aR);ease(p.eL.rotation,eL);ease(p.eR.rotation,eR);ease(p.body.rotation,lean);
+ p.body.position.y+=(by-p.body.position.y)*k;p.head.rotation.y+=(hy-p.head.rotation.y)*k*.5;p.head.rotation.x+=((P.anim==='cook'||P.anim==='fm'?.3:0)-p.head.rotation.x)*k*.5;
  // npcs
- const gp=guide.h.p;gp.aL.rotation.x=Math.sin(t*1.5)*.05;gp.body.rotation.y=Math.sin(t*.4)*.3;shopO.keeper.p.aR.rotation.x=-.3+Math.sin(t*1.2)*.1;
+ const gp=guide.h.p;gp.aL.rotation.x=-.15+Math.sin(t*1.5)*.04;gp.head.rotation.y=Math.sin(t*.4)*.4;gp.body.rotation.y=Math.sin(t*.25)*.15;shopO.keeper.p.head.rotation.y=Math.sin(t*.5+1)*.35;shopO.keeper.p.aR.rotation.x=-.3+Math.sin(t*1.2)*.1;
  for(const c of chickens){if(c.wait>0){c.wait-=dt;c.hd.rotation.x=Math.max(0,Math.sin(t*6+c.x))*.8}else{const dx=c.tx-c.x,dz=c.tz-c.z,d=Math.hypot(dx,dz);
-  if(d<.03){c.wait=1+Math.random()*4;const ni=Math.floor(c.x)+((Math.random()*3)|0)-1,nj=Math.floor(c.z)+((Math.random()*3)|0)-1;if(ni>=19&&ni<=26&&nj>=24&&nj<=29&&!blk[ix(ni,nj)]){c.tx=ni+.2+Math.random()*.6;c.tz=nj+.2+Math.random()*.6}}
+  if(d<.03){c.wait=1+Math.random()*4;const ni=Math.floor(c.x)+((Math.random()*3)|0)-1,nj=Math.floor(c.z)+((Math.random()*3)|0)-1;if(ni>=PEN.i0&&ni<=PEN.i1&&nj>=PEN.j0&&nj<=PEN.j1&&!blk[ix(ni,nj)]){c.tx=ni+.2+Math.random()*.6;c.tz=nj+.2+Math.random()*.6}}
   else{const s=Math.min(d,1.1*dt);c.x+=dx/d*s;c.z+=dz/d*s;c.g.rotation.y=Math.atan2(dx,dz);c.hd.rotation.x=0}}
   c.g.position.set(c.x,gy(c.x,c.z)+(c.wait>0?0:Math.abs(Math.sin(t*14))*.03),c.z)}
  // world fx
@@ -37,6 +39,8 @@ function frame(tn){requestAnimationFrame(frame);const dt=Math.min(.1,(tn-last)/1
  {const pa=water.geometry.attributes.position,b=water.userData.base;for(let n=0;n<pa.count;n++){const x=b[n*3],z=b[n*3+2];pa.array[n*3+1]=b[n*3+1]+Math.sin(t*1.4+x*.9)*.03+Math.cos(t*1.1+z*.7)*.03}pa.needsUpdate=true}
  for(let n=parts.length-1;n>=0;n--){const q=parts[n];q.life-=dt;q.v.y-=6*dt;q.m.position.addScaledVector(q.v,dt);q.m.rotation.x+=dt*5;if(q.life<=0){scene.remove(q.m);parts.splice(n,1)}}
  if(markT>0){markT-=dt;mark.userData.m.opacity=Math.min(1,markT*2.5);if(markT<=0)mark.visible=false}
+ // sky follows the camera; clouds drift east
+ sky.position.copy(camera.position);for(const c of clouds){c.position.x+=dt*.35;if(c.position.x>W+40)c.position.x=-40}
  // camera
  ct.lerp(v3.set(P.x,gy(P.x,P.z)+.8,P.z),Math.min(1,dt*8));const cp=Math.cos(cam.pitch);
  camera.position.set(ct.x+Math.sin(cam.yaw)*cp*cam.dist,ct.y+Math.sin(cam.pitch)*cam.dist,ct.z+Math.cos(cam.yaw)*cp*cam.dist);camera.lookAt(ct);
@@ -57,7 +61,7 @@ addEventListener('pagehide',()=>{dirtyF=true;save()});
 function boot(d){let s=d&&d.xp?d:null;if(!s){try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
  const fresh=!(s&&s.xp);
  if(!fresh){Object.assign(S,s);S.xp=Object.assign({wc:0,fm:0,fish:0,cook:0,mine:0},s.xp);S.tools=Object.assign({axe:0,pick:0,rod:false,pot:false},s.tools);S.inv=(s.inv||[]).slice(0,28).map(v=>ITEMS[v]?v:null);while(S.inv.length<28)S.inv.push(null);S.bank=s.bank||{}}
- let [i,j]=S.pos||[16,22];if(!inb(i,j)||blk[ix(i,j)]){i=16;j=22}P.i=i;P.j=j;P.x=i+.5;P.z=j+.5;ct.set(P.x,gy(P.x,P.z)+.8,P.z);
+ if((s&&s.mapv||1)<2)S.pos=SPAWN.slice();S.mapv=2;let [i,j]=S.pos||SPAWN;if(!inb(i,j)||blk[ix(i,j)]){[i,j]=SPAWN}P.i=i;P.j=j;P.x=i+.5;P.z=j+.5;ct.set(P.x,gy(P.x,P.z)+.8,P.z);
  renderInv();renderSet();layout();
  if(fresh){chat('Welcome to Ashvale.','g');chat('Tap to walk. Tap a tree, rock or fishing spot to train. Hold for more options.');chat('Drag to turn the camera, pinch to zoom. Talk to Old Fennick for tips.','n');setTimeout(()=>say(guide.mesh,'Over here, traveller!',4),900)}
  else chat('Welcome back to Ashvale.','g');

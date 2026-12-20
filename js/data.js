@@ -6,6 +6,9 @@ if(!window.THREE){$('lmsg').textContent='Could not load the 3D engine. Check you
 /* ---------- seeded random for the map ---------- */
 let seed=20261221;
 function rnd(){seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+// second stream for decoration, so scenery changes never move gameplay objects
+let seed2=4242;
+function rd(){seed2=seed2+0x6D2B79F5|0;let t=Math.imul(seed2^seed2>>>15,1|seed2);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
 
 /* ---------- data ---------- */
 const ITEMS={
@@ -42,4 +45,4 @@ const TCOL=[0xb07840,0x8c8c8c,0xc0c0c8,0x4a5a9a,0x4a8a5a,0x4ab0c8];
 const XPT=[0,0];{let p=0;for(let l=1;l<99;l++){p+=Math.floor(l+300*Math.pow(2,l/7));XPT[l+1]=Math.floor(p/4)}}
 const lvl=xp=>{let l=1;while(l<99&&xp>=XPT[l+1])l++;return l};
 
-const S={xp:{wc:0,fm:0,fish:0,cook:0,mine:0},inv:Array(28).fill(null),bank:{},coins:25,tools:{axe:0,pick:0,rod:false,pot:false},pos:[16,22],rate:1,snd:true,talk:0};
+const S={xp:{wc:0,fm:0,fish:0,cook:0,mine:0},inv:Array(28).fill(null),bank:{},coins:25,tools:{axe:0,pick:0,rod:false,pot:false},pos:[31,35],mapv:2,rate:1,snd:true,talk:0};

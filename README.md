@@ -14,7 +14,7 @@ Opening `index.html` directly also works. On a phone on the same Wi-Fi, use your
 ## What's in it
 
 - **Skills:** Woodcutting, Firemaking, Fishing, Cooking, Mining (OSRS XP curve, 0.6 s game ticks)
-- **World:** a 40×40 tile village by a lake: forest (NW), oaks (N), willows (lake shore), mine (S), fishing spots (E)
+- **World:** a 64×64 tile valley: village and pond in the middle, woods (NW), oaks on a hill (N), lake with willows and fishing spots (E), mine (SW), cabbage farm and chicken pen
 - **Village:** bank chest, Mara's tool stall (sells axe/pickaxe tiers up to rune, fly rod, lobster pot; buys everything), range, Old Fennick with tips
 - **UI:** 28-slot pack, skills panel, options (XP rate ×1/×3/×10, sound), chat box, minimap, hold-for-options menus
 - **Saving:** `localStorage` on the device (`ashvale-rpg-v1`)
@@ -26,9 +26,9 @@ Plain scripts that load in order from `index.html` and share top-level names (no
 | File | What's in it |
 |---|---|
 | `js/data.js` | Items, resources, skills, tool tiers, XP table, default save |
-| `js/map.js` | Tile map generation, blocked tiles, ground heights (`gy`) |
-| `js/engine.js` | Renderer, lights, mesh helpers, humanoid builder |
-| `js/world.js` | Terrain, scenery, trees/rocks/spots, village, player model, chickens, fires |
+| `js/map.js` | Tile map, key village positions (`VIL`), blocked tiles, ground heights (`gy`) |
+| `js/engine.js` | Renderer, sky and clouds, mesh helpers, `bake()` mesh merging, humanoid builder |
+| `js/world.js` | Terrain, ground detail, trees/rocks/spots, village buildings, held tools, chickens, fires |
 | `js/game.js` | Pathfinding, actions, game tick, UI panels, input, minimap |
 | `js/main.js` | Render loop, save/load, boot |
 | `css/style.css` | All styles |
@@ -42,7 +42,6 @@ Runs the game headless with three.js stubbed and checks every skill, the shop an
 
 ## Ideas / to do
 
-- [ ] Put three.js in `vendor/` (see `vendor/README.md`)
 - [ ] Smithing: furnace and anvil, bars from the ores already in the game
 - [ ] Ground items (dropped items stay on the floor for a while)
 - [ ] Fishing spots that move now and then
@@ -51,3 +50,15 @@ Runs the game headless with three.js stubbed and checks every skill, the shop an
 - [ ] A small quest with Old Fennick
 - [ ] Day/night cycle
 - [ ] Shared link for a friend (would need a host; GitHub Pages is the easy option)
+
+### Bigger ideas (Dan, Dec 2026)
+
+- **Towns and regions.** Several towns and areas, far enough apart that walking takes real time.
+- **Auto-travel.** Pick a destination and your character travels there on their own, even with the game closed, with a notification when you arrive.
+- **Road encounters.** The route you choose changes the odds of encounters. Each one can be auto-fought, or you get notified and play it yourself.
+
+Notes for when we get there:
+- Encounters need a **combat system** first (HP, attack/defence, enemies, food healing). That's the natural next big feature.
+- Travel that "keeps going while closed" doesn't need a server: store the start time and route, and on reopen work out where you are and what you met on the way.
+- **Notifications while the game is closed** do need more than a web page: a push service (small server + service worker), or wrapping the game as an app. Worth deciding before building travel.
+- Travel time and encounter odds belong in data tables (`js/data.js`), so they can be tuned without touching code.

@@ -1,4 +1,5 @@
 /* Ashvale styles */
+[hidden]{display:none!important}
 :root{color-scheme:dark;--pan:#3a3025;--pan2:#2b231a;--edge:#120e09;--slot:#4a3f31;--slot2:#5a4d3b;--ink:#f1e6cc;--dim:#b9a98a;--gold:#ffd84a;--cyan:#6ff;--red:#ff5a4a}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:#9fd0ea;color:var(--ink);font:15px/1.3 'Pixelify Sans',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
