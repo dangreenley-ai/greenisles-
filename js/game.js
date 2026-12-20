@@ -1,0 +1,245 @@
+/* Ashvale: pathfinding, actions, game tick, UI panels, input and minimap
+   Plain script (no modules). Files load in order from index.html and share top-level names. */
+/* ---------- pathfinding ---------- */
+const DIRS=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+function bfs(si,sj){const dist=new Int16Array(W*H).fill(-1),prev=new Int32Array(W*H).fill(-1);const s=ix(si,sj),q=[s];dist[s]=0;
+ for(let h=0;h<q.length;h++){const c=q[h],ci=c%W,cj=(c/W)|0;
+  for(const [a,b] of DIRS){const ni=ci+a,nj=cj+b;if(!inb(ni,nj))continue;const n=ix(ni,nj);if(dist[n]>=0||blk[n])continue;if(a&&b&&(blk[ix(ci+a,cj)]||blk[ix(ci,cj+b)]))continue;dist[n]=dist[c]+1;prev[n]=c;q.push(n)}}
+ return {dist,prev}}
+function trace(prev,g){const p=[];let c=g;while(prev[c]>=0){p.push(c);c=prev[c]}return p.reverse()}
+function goals(o){return [[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[o.i+a,o.j+b]).filter(([i,j])=>inb(i,j)&&!blk[ix(i,j)]).map(([i,j])=>ix(i,j))}
+
+/* ---------- helpers ---------- */
+const now=()=>performance.now()/1000;
+const L=k=>lvl(S.xp[k]);
+function invCount(){return S.inv.filter(Boolean).length}
+function addItem(id){const k=S.inv.indexOf(null);if(k<0)return false;S.inv[k]=id;dirty();return true}
+function full(){return S.inv.indexOf(null)<0}
+let dirtyF=false;function dirty(){dirtyF=true;renderInv()}
+function chat(t,c){const p=document.createElement('p');p.textContent=t;if(c)p.className=c;const ch=$('chat');ch.appendChild(p);while(ch.children.length>6)ch.removeChild(ch.firstChild)}
+function setAct(h){$('act').innerHTML=h}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function roll(lo,hi,l,m){return Math.random()<Math.min(.97,(lo+(hi-lo)*(l-1)/98)*(m||1))}
+
+/* ---------- sound ---------- */
+let AC=null;
+function tone(type,f1,f2,vol,dur,del){const t=AC.currentTime+(del||0),o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+.02)}
+function sfx(k){if(!S.snd||!AC)return;try{
+ if(k==='chop')tone('square',160,60,.05,.09);
+ else if(k==='mine'){tone('triangle',1500,900,.07,.12);tone('triangle',2100,1400,.03,.08,.02)}
+ else if(k==='splash')tone('sine',600,180,.06,.22);
+ else if(k==='get')tone('triangle',660,990,.05,.12);
+ else if(k==='coin'){tone('square',988,988,.03,.06);tone('square',1319,1319,.03,.12,.06)}
+ else if(k==='fire')tone('sawtooth',120,50,.04,.35);
+ else if(k==='burn')tone('sawtooth',220,70,.05,.3);
+ else if(k==='lvl')[523,659,784,1047].forEach((f,i)=>tone('square',f,f*1.001,.05,i===3?.45:.16,i*.14));
+}catch(e){}}
+
+/* ---------- icons ---------- */
+function icon(id){const d=ITEMS[id];if(!d)return'';
+ if(d.k==='log')return `<svg viewBox="0 0 32 32"><g transform="rotate(-20 16 16)"><rect x="3" y="11" width="22" height="10" rx="4" fill="${d.c}" stroke="#000" stroke-width="1.4"/><ellipse cx="25" cy="16" rx="3.6" ry="5" fill="${d.c2}" stroke="#000" stroke-width="1.4"/><circle cx="25" cy="16" r="1.6" fill="none" stroke="#000" stroke-opacity=".4"/><path d="M7 14h11M9 18h12" stroke="#000" stroke-opacity=".3"/></g></svg>`;
+ if(d.k==='ore')return `<svg viewBox="0 0 32 32"><path d="M5 20 9 9l9-3 9 6 1 10-8 5H10z" fill="${id==='coal'?'#2a2a2a':'#77736b'}" stroke="#000" stroke-width="1.4"/><path d="M11 12l4 2-2 4zM19 11l4 3-3 2zM15 20l5 1-3 3zM9 18l3 1-2 3z" fill="${d.c}"/></svg>`;
+ if(d.k==='lob')return `<svg viewBox="0 0 32 32"><ellipse cx="16" cy="18" rx="5" ry="8" fill="${d.c}" stroke="#000" stroke-width="1.3"/><path d="M11 12 6 5l4 1 3 5M21 12l5-7-4 1-3 5M13 26l3 3 3-3" fill="${d.c}" stroke="#000" stroke-width="1.2"/><path d="M12 17h8M12 21h8" stroke="#000" stroke-opacity=".35"/></svg>`;
+ return `<svg viewBox="0 0 32 32"><path d="M4 16C9 9 19 9 24 16 19 23 9 23 4 16ZM24 16l5-5v10z" fill="${d.c}" stroke="#000" stroke-width="1.4" stroke-linejoin="round"/><circle cx="9" cy="15" r="1.4" fill="#000"/><path d="M14 12q2 4 0 8" fill="none" stroke="#000" stroke-opacity=".3"/></svg>`}
+const SKI={
+ wc:'<svg viewBox="0 0 32 32"><path d="M9 28 21 8" stroke="#6a4520" stroke-width="3" stroke-linecap="round"/><path d="M17 6c4-2 9 0 10 4l-7 3z" fill="#b0b0b8" stroke="#000"/></svg>',
+ fm:'<svg viewBox="0 0 32 32"><path d="M16 4c2 6 9 9 7 17a7 7 0 0 1-14 0c0-5 4-6 4-11 2 2 2 4 3 5 1-4 0-7 0-11z" fill="#ff7a1a" stroke="#000"/><path d="M16 16c1 3 4 4 3 8a3 3 0 0 1-6 0c0-2 2-3 3-8z" fill="#ffd23a"/></svg>',
+ fish:'<svg viewBox="0 0 32 32"><path d="M3 16C8 8 19 8 24 16 19 24 8 24 3 16ZM24 16l6-6v12z" fill="#5a9ad8" stroke="#000" stroke-linejoin="round"/><circle cx="9" cy="15" r="1.6"/></svg>',
+ cook:'<svg viewBox="0 0 32 32"><path d="M5 14h20a10 9 0 0 1-20 0z" fill="#6a6a70" stroke="#000"/><path d="M25 15h5" stroke="#000" stroke-width="2.5" stroke-linecap="round"/><path d="M11 10q-2-3 0-6M16 10q-2-3 0-6M21 10q-2-3 0-6" stroke="#dcdcdc" fill="none"/></svg>',
+ mine:'<svg viewBox="0 0 32 32"><path d="M10 28 21 10" stroke="#6a4520" stroke-width="3" stroke-linecap="round"/><path d="M6 10q12-8 22 4l-3 1Q17 8 8 12z" fill="#9a9aa2" stroke="#000"/></svg>'};
+
+/* ---------- UI rendering ---------- */
+let mode=null,wmode=1,smode=1;
+function renderInv(){
+ const t=S.tools,bt=[`<b>${TIER[t.axe]} axe</b>`,`<b>${TIER[t.pick]} pickaxe</b>`,'<b>Net</b>','<b>Tinderbox</b>'];if(t.rod)bt.push('<b>Fly rod</b>');if(t.pot)bt.push('<b>Lobster pot</b>');
+ $('belt').innerHTML='Tool belt: '+bt.join(' · ');
+ $('inv').innerHTML=S.inv.map((id,k)=>`<button class="slot" data-s="${k}" aria-label="${id?esc(ITEMS[id].n):'Empty slot'}">${id?icon(id):''}</button>`).join('');
+ $('cn').textContent=S.coins.toLocaleString();
+ if(mode==='bank')renderBank();if(mode==='shop')renderShop()}
+function renderSkills(){let tot=0,txp=0;
+ $('skl').innerHTML=SK.map(([k,n])=>{const x=S.xp[k],l=lvl(x);tot+=l;txp+=x;const a=XPT[l],b=XPT[l+1]||x,pc=l>=99?100:Math.floor((x-a)/(b-a)*100);
+  return `<div class="sk">${SKI[k]}<span>${n}</span><span class="lv">${l}</span><div class="bar"><i style="width:${pc}%"></i></div><small>${Math.floor(x).toLocaleString()} xp${l<99?' · '+(b-Math.floor(x)).toLocaleString()+' to go':''}</small></div>`}).join('');
+ $('tot').innerHTML=`<span>Total level <b>${tot}</b></span><span>Total XP <b>${Math.floor(txp).toLocaleString()}</b></span>`}
+function renderSet(){document.querySelectorAll('[data-rate]').forEach(b=>b.classList.toggle('on',+b.dataset.rate===S.rate));$('snd').textContent='Sound: '+(S.snd?'on':'off')}
+
+let tab='inv';
+function showTab(t){if(t===tab&&!$('panel').hidden&&!mode){$('panel').hidden=true}else{$('panel').hidden=false;tab=t}
+ document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab&&!$('panel').hidden));
+ ['inv','skl','set'].forEach(k=>$('t-'+k).hidden=k!==tab);if(tab==='skl')renderSkills();if(tab==='set')renderSet();layout()}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+document.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{S.rate=+b.dataset.rate;dirtyF=true;renderSet();chat('XP rate set to ×'+S.rate+'.','g')});
+$('snd').onclick=()=>{S.snd=!S.snd;dirtyF=true;renderSet()};
+let rstArm=0;$('rst').onclick=()=>{if(now()-rstArm<4){try{localStorage.removeItem(KEY)}catch(e){}Object.assign(S,JSON.parse(DEF));S.inv=Array(28).fill(null);P.path=[];cancelAction();P.x=16.5;P.z=22.5;P.i=16;P.j=22;dirty();renderSkills();renderSet();chat('Progress reset. Welcome back to Ashvale.','g');$('rst').textContent='Reset progress';rstArm=0}else{rstArm=now();$('rst').textContent='Tap again to confirm'}};
+
+/* modal */
+function openModal(m){mode=m;$('modal').hidden=false;$('panel').hidden=false;tab='inv';showTab('inv');$('panel').hidden=false;renderInv();layout()}
+function closeModal(){if(!mode)return;mode=null;$('modal').hidden=true}
+$('mx').onclick=closeModal;
+function renderBank(){$('mt').textContent='Bank of Ashvale';
+ const ids=ORDER.filter(k=>S.bank[k]>0);
+ $('mb').innerHTML=`<div class="row"><button class="btn" id="dep">Deposit pack</button><span style="flex:0 0 auto;font-size:13px;color:var(--dim)">Withdraw</span>${[1,5,'All'].map(v=>`<button class="btn${wmode===v?' on':''}" data-w="${v}">${v}</button>`).join('')}</div>
+ <p class="note">Tap an item in your pack to deposit all of that kind.</p>
+ <div class="bank">${ids.length?ids.map(k=>`<button class="slot" data-b="${k}" aria-label="${esc(ITEMS[k].n)}">${icon(k)}<span class="cnt">${S.bank[k]>=1e5?Math.floor(S.bank[k]/1e3)+'K':S.bank[k]}</span></button>`).join(''):'<p class="note">Your bank is empty.</p>'}</div>`;
+ $('dep').onclick=()=>{let n=0;S.inv.forEach((id,k)=>{if(id){S.bank[id]=(S.bank[id]||0)+1;S.inv[k]=null;n++}});if(n)sfx('get');dirty()};
+ $('mb').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{wmode=b.dataset.w==='All'?'All':+b.dataset.w;renderBank()});
+ $('mb').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const id=b.dataset.b;let n=wmode==='All'?1e9:wmode,c=0;while(n-->0&&S.bank[id]>0&&!full()){S.inv[S.inv.indexOf(null)]=id;S.bank[id]--;c++}if(!S.bank[id])delete S.bank[id];if(!c&&full())chat("You don't have enough inventory space.",'r');dirty()})}
+function renderShop(){$('mt').textContent="Mara's tool stall";const t=S.tools,rows=[];
+ const up=(key,name,skill)=>{const n=t[key]+1;if(n>=TIER.length)return rows.push({k:key,nm:`${TIER[t[key]]} ${name}`,sub:'You own the best there is.',dis:true,lbl:'Owned'});rows.push({k:key,nm:`${TIER[n]} ${name}`,sub:`Needs ${SKN[skill]} ${TLV[n]}. ${key==='axe'?'Chops faster.':'Mines faster.'}`,pr:TPR[n],dis:L(skill)<TLV[n]||S.coins<TPR[n],tier:n})};
+ up('axe','axe','wc');up('pick','pickaxe','mine');
+ rows.push(t.rod?{nm:'Fly fishing rod',sub:'Owned. Lure trout and salmon.',dis:true,lbl:'Owned'}:{k:'rod',nm:'Fly fishing rod',sub:'Lure trout (Fishing 20) and salmon (30).',pr:80,dis:S.coins<80});
+ rows.push(t.pot?{nm:'Lobster pot',sub:'Owned. Cage lobsters.',dis:true,lbl:'Owned'}:{k:'pot',nm:'Lobster pot',sub:'Cage lobsters at Fishing 40.',pr:300,dis:S.coins<300});
+ const ti=k=>k==='axe'?SKI.wc:k==='pick'?SKI.mine:SKI.fish;
+ $('mb').innerHTML=`<div class="row"><span style="flex:0 0 auto;font-size:13px;color:var(--dim)">Sell</span>${[1,'All'].map(v=>`<button class="btn${smode===v?' on':''}" data-sm="${v}">${v}</button>`).join('')}<span style="flex:1 1 auto;font-size:13px">Tap pack items to sell them.</span></div>
+ <div class="shop">${rows.map(r=>`<div class="it">${ti(r.k||'rod')}<div>${esc(r.nm)}<small>${esc(r.sub)}</small></div>${r.lbl?`<button class="btn" disabled>${r.lbl}</button>`:`<button class="btn" data-buy="${r.k}" ${r.dis?'disabled':''}><span class="p">${r.pr.toLocaleString()} gp</span></button>`}</div>`).join('')}</div>`;
+ $('mb').querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{smode=b.dataset.sm==='All'?'All':1;renderShop()});
+ $('mb').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const k=b.dataset.buy;let pr,nm;
+  if(k==='axe'||k==='pick'){const n=t[k]+1;pr=TPR[n];nm=TIER[n]+(k==='axe'?' axe':' pickaxe');if(S.coins<pr)return;t[k]=n}
+  else if(k==='rod'){pr=80;nm='fly fishing rod';if(S.coins<pr)return;t.rod=true}else{pr=300;nm='lobster pot';if(S.coins<pr)return;t.pot=true}
+  S.coins-=pr;sfx('coin');chat(`You buy the ${nm.toLowerCase()}.`,'g');say(shopO.keeper.g,'Use it well!',3);dirty()})}
+
+/* inventory interaction */
+function slotTap(k){const id=S.inv[k];if(!id)return;
+ if(mode==='bank'){let n=0;S.inv.forEach((v,q)=>{if(v===id){S.bank[id]=(S.bank[id]||0)+1;S.inv[q]=null;n++}});sfx('get');dirty();return}
+ if(mode==='shop'){const v=ITEMS[id].v;let n=0;S.inv.forEach((x,q)=>{if(x===id&&(smode==='All'||n<1)){S.inv[q]=null;n++}});S.coins+=v*n;sfx('coin');chat(n>1?`You sell ${n} × ${ITEMS[id].n} for ${v*n} coins.`:`You sell ${ITEMS[id].n} for ${v} coin${v===1?'':'s'}.`,'g');dirty();return}
+ const op=itemOps(id)[0];itemDo(k,op)}
+function itemOps(id){const d=ITEMS[id];if(FMK[id])return['Light','Drop','Drop all','Examine'];if(COOK[id])return['Cook','Drop','Drop all','Examine'];if(d.k==='fish'||d.k==='lob'){if(id==='burnt_fish')return['Drop','Drop all','Examine'];return['Eat','Drop','Drop all','Examine']}return['Drop','Drop all','Examine']}
+function itemDo(k,op){const id=S.inv[k];if(!id)return;const d=ITEMS[id];
+ if(op==='Examine'){chat(d.x+(mode==='shop'?` Mara pays ${d.v} gp.`:''));return}
+ if(op==='Drop'){S.inv[k]=null;dirty();return}
+ if(op==='Drop all'){S.inv.forEach((v,q)=>{if(v===id)S.inv[q]=null});dirty();return}
+ if(op==='Eat'){S.inv[k]=null;chat(`You eat the ${d.n.toLowerCase()}. Delicious.`);dirty();return}
+ if(op==='Light')return lightLog(k);
+ if(op==='Cook')return cookNearest()}
+function cookNearest(){const {dist}=bfs(P.i,P.j);let best=null,bd=1e9;for(const o of objs)if(o.kind==='fire'||o.kind==='range')for(const g of goals(o))if(dist[g]>=0&&dist[g]<bd){bd=dist[g];best=o}
+ if(!best){chat('There is nowhere to cook. Light a fire or use the village range.','r');return}interact(best,'Cook')}
+
+/* long-press helper for DOM */
+function press(el,sel,onTap,onHold){let tm=0,held=false,sx=0,sy=0,tgt=null;
+ el.addEventListener('pointerdown',e=>{tgt=e.target.closest(sel);if(!tgt)return;held=false;sx=e.clientX;sy=e.clientY;clearTimeout(tm);tm=setTimeout(()=>{held=true;onHold(tgt,sx,sy)},450)});
+ el.addEventListener('pointermove',e=>{if(tgt&&Math.hypot(e.clientX-sx,e.clientY-sy)>12){clearTimeout(tm);tgt=null}});
+ el.addEventListener('pointerup',e=>{clearTimeout(tm);if(tgt&&!held&&e.target.closest(sel)===tgt)onTap(tgt);tgt=null});
+ el.addEventListener('pointercancel',()=>{clearTimeout(tm);tgt=null});
+ el.addEventListener('contextmenu',e=>{e.preventDefault();const t=e.target.closest(sel);if(t){clearTimeout(tm);tgt=null;onHold(t,e.clientX,e.clientY)}})}
+press($('inv'),'.slot',t=>{audioOn();hideMenu();slotTap(+t.dataset.s)},(t,x,y)=>{const k=+t.dataset.s,id=S.inv[k];if(!id)return;
+ const ops=mode==='bank'?['Deposit all','Examine']:mode==='shop'?['Sell 1','Sell all','Examine']:itemOps(id);
+ showMenu(x,y,ops.map(op=>({a:op,t:ITEMS[id].n,c:'item',fn:()=>{if(op==='Deposit all')slotTap(k);else if(op==='Sell 1'){const m=smode;smode=1;slotTap(k);smode=m}else if(op==='Sell all'){const m=smode;smode='All';slotTap(k);smode=m}else itemDo(k,op)}})))});
+
+/* context menu */
+function showMenu(x,y,items){const m=$('menu');m.innerHTML='<header>Choose option</header>'+items.concat([{a:'Cancel',fn:()=>{}}]).map((it,k)=>`<button data-k="${k}">${esc(it.a)}${it.t?` <em class="${it.c==='item'?'':it.c==='npc'?'':'c'}">${esc(it.t)}</em>`:''}</button>`).join('');
+ m.hidden=false;const all=items.concat([{fn:()=>{}}]);m.querySelectorAll('button').forEach(b=>b.onclick=()=>{hideMenu();all[+b.dataset.k].fn()});
+ const r=m.getBoundingClientRect();m.style.left=Math.max(6,Math.min(innerWidth-r.width-6,x-r.width/2))+'px';m.style.top=Math.max(6,Math.min(innerHeight-r.height-6,y-10))+'px'}
+function hideMenu(){$('menu').hidden=true}
+
+/* overhead text */
+const ohs=[];
+function say(obj,text,secs){const old=ohs.find(o=>o.obj===obj);if(old){old.el.remove();ohs.splice(ohs.indexOf(old),1)}const el=document.createElement('div');el.className='oh';el.textContent=text;$('ovh').appendChild(el);ohs.push({obj,el,until:now()+(secs||4)})}
+
+/* xp drop & level up */
+function xpDrop(k,a){const d=document.createElement('div');d.className='xp';d.innerHTML=SKI[k]+'<span></span>';d.lastChild.textContent='+'+(Math.round(a*10)/10);$('xpd').appendChild(d);setTimeout(()=>d.remove(),1700)}
+let lvlTm=0;
+function addXp(k,base){const a=base*S.rate,old=L(k);S.xp[k]=Math.min(2e8,S.xp[k]+a);xpDrop(k,a);const nl=L(k);dirtyF=true;
+ if(nl>old){const b=$('lvl');b.innerHTML=SKI[k]+`<b>${SKN[k]} level ${nl}!</b>Congratulations, you've advanced a ${SKN[k]} level. You are now level ${nl}.`;b.hidden=false;b.style.animation='none';void b.offsetWidth;b.style.animation='';clearTimeout(lvlTm);lvlTm=setTimeout(()=>b.hidden=true,3800);
+  chat(`Congratulations, you just advanced a ${SKN[k]} level. You are now level ${nl}.`,'l');sfx('lvl');burst();say(pl.g,'Level up!',2.5)}
+ if(tab==='skl')renderSkills()}
+
+/* ---------- world interaction ---------- */
+function options(o){switch(o.kind){
+ case 'tree':return['Chop down','Examine'];case 'rock':return['Mine','Prospect','Examine'];case 'spot':return[SPOTS[o.type].opt,'Examine'];
+ case 'range':case 'fire':return['Cook','Examine'];case 'bank':return['Bank','Examine'];case 'shop':return['Trade','Examine'];
+ case 'guide':return['Talk-to','Examine'];default:return['Examine']}}
+const EXAM={tree:'A commonly found tree.',oak:'A sturdy old oak.',willow:'Its branches trail in the water.',copper:'A rock with copper in it.',tin:'A rock with tin in it.',iron:'A rock with iron in it.',coal:'A rock with coal in it.',net:'Small fish are jumping here.',lure:'Trout are rising to the surface.',cage:'Deep water. Lobsters live here.'};
+function examine(o){let t;if(o.kind==='tree'||o.kind==='rock'||o.kind==='spot')t=EXAM[o.type];else if(o.kind==='range')t='A hot iron range. Burns less food than a fire.';else if(o.kind==='fire')t='Toasty.';else if(o.kind==='bank')t='Your belongings are safe in here.';else if(o.kind==='shop')t='Mara sells tools and buys whatever you gather.';else if(o.kind==='guide')t='He has lived in Ashvale longer than anyone.';else if(o.kind==='chicken'){t='Yep. Definitely a chicken.';say(o.g,'Bwaak!',2)}else t=o.x||'Nothing interesting.';
+ if(o.kind==='rock'&&o.dep)t='There is no ore left in this rock right now.';if(o.kind==='tree'&&o.dep)t='A stump. It will grow back.';chat(t)}
+function cancelAction(){P.action=null;P.pending=null;P.anim='idle';setTool(null);setAct('')}
+function walkTo(i,j){closeModal();cancelAction();const {dist,prev}=bfs(P.i,P.j);let g=ix(i,j);
+ if(!inb(i,j)||dist[g]<0){let bd=1e9;g=-1;for(let k=0;k<W*H;k++)if(dist[k]>=0){const d=Math.hypot(k%W-i,((k/W)|0)-j);if(d<bd){bd=d;g=k}}}
+ if(g<0)return;P.path=trace(prev,g);if(!P.path.length)P.path=[ix(P.i,P.j)];marker(g%W+.5,((g/W)|0)+.5,false)}
+function interact(o,opt){hideMenu();if(opt==='Examine')return examine(o);if(opt==='Prospect'){chat(o.dep?'There is currently no ore in this rock.':`This rock contains ${ITEMS[ROCKS[o.type].item].n.toLowerCase()}.`);return}
+ if(mode&&!((o.kind==='bank'&&mode==='bank')||(o.kind==='shop'&&mode==='shop')))closeModal();
+ P.action=null;P.anim='idle';setTool(null);
+ const gs=goals(o);const {dist,prev}=bfs(P.i,P.j);let best=-1,bd=1e9;for(const g of gs)if(dist[g]>=0&&dist[g]<bd){bd=dist[g];best=g}
+ if(best<0){chat("I can't reach that!",'r');P.pending=null;return}
+ P.path=trace(prev,best);if(!P.path.length)P.path=[best];P.pending={o,opt};setAct(`${esc(opt)} <b>${esc(o.n)}</b>`);marker(o.i+.5,o.j+.5,true)}
+function arrive(){const pd=P.pending;if(!pd)return;P.pending=null;const o=pd.o;if(!objs.includes(o)){setAct('');return}
+ if(!goals(o).includes(ix(P.i,P.j))&&!(Math.abs(o.i-P.i)+Math.abs(o.j-P.j)===1)){chat("I can't reach that!",'r');setAct('');return}
+ P.face=Math.atan2(o.i+.5-P.x,o.j+.5-P.z);begin(o,pd.opt)}
+function begin(o,opt){const k=o.kind;
+ if(k==='tree'){const r=TREES[o.type];if(o.dep)return chat('This tree has been cut down.');if(L('wc')<r.lvl){setAct('');return chat(`You need a Woodcutting level of ${r.lvl} to chop this tree.`,'r')}if(full()){setAct('');return chat('Your pack is too full to hold any more logs.','r')}
+  chat('You swing your axe at the '+r.n.toLowerCase()+'.');P.action={k:'wc',o,n:0};P.anim='wc';setTool('axe',S.tools.axe)}
+ else if(k==='rock'){const r=ROCKS[o.type];if(o.dep){setAct('');return chat('There is currently no ore available in this rock.')}if(L('mine')<r.lvl){setAct('');return chat(`You need a Mining level of ${r.lvl} to mine this rock.`,'r')}if(full()){setAct('');return chat('Your pack is too full to hold any more ore.','r')}
+  chat('You swing your pick at the rock.');P.action={k:'mine',o,n:0};P.anim='mine';setTool('pick',S.tools.pick)}
+ else if(k==='spot'){const sp=SPOTS[o.type];if(sp.tool&&!S.tools[sp.tool]){setAct('');return chat(`You need a ${sp.tool==='rod'?'fly fishing rod':'lobster pot'} to fish here. Mara's stall sells them.`,'r')}
+  const min=Math.min(...sp.fish.map(f=>f[1]));if(L('fish')<min){setAct('');return chat(`You need a Fishing level of ${min} to fish here.`,'r')}if(full()){setAct('');return chat('Your pack is too full to hold any more fish.','r')}
+  chat(o.type==='net'?'You cast out your net…':o.type==='lure'?'You cast out your line…':'You lower the pot into the water…');P.action={k:'fish',o,n:0};P.anim='fish';setTool(o.type==='net'?'net':o.type==='lure'?'rod':'pot');sfx('splash')}
+ else if(k==='range'||k==='fire'){if(!S.inv.some(id=>COOK[id])){setAct('');return chat('You have nothing to cook.')}P.action={k:'cook',o,n:0};P.anim='cook'}
+ else if(k==='bank'){setAct('');openModal('bank')}
+ else if(k==='shop'){setAct('');openModal('shop');say(shopO.keeper.g,'Best tools this side of the lake.',3.5)}
+ else if(k==='guide'){setAct('');const lines=['Welcome to Ashvale, traveller. The woods to the north-west are full of trees for chopping.','Oaks grow north of the village once you reach Woodcutting 15. Willows line the lake at 30.','The mine is down south. Copper and tin first; iron at 15 and coal at 30.','Fish along the lake shore. Nets work anywhere. Mara sells rods and lobster pots.','Burn your logs for Firemaking, then cook your catch. The range here burns less.','Sell what you gather to Mara and buy better tools. The bank chest is just north of here.'];
+  const t=lines[S.talk%lines.length];S.talk++;dirtyF=true;say(guide.mesh,t,5);chat('Old Fennick: '+t,'n')}}
+function lightLog(k){const id=S.inv[k];const [req]=FMK[id];closeModal();
+ if(L('fm')<req)return chat(`You need a Firemaking level of ${req} to light ${ITEMS[id].n.toLowerCase()}.`,'r');
+ const h=ix(P.i,P.j);if(objAt[h]||T[h]===FL)return chat("You can't light a fire here.",'r');
+ P.pending=null;if(P.path.length)P.path=[h];P.action={k:'fm',id,n:0};P.anim='fm';setTool(null);chat('You attempt to light the logs.');setAct(`Light <b>${esc(ITEMS[id].n)}</b>`)}
+function stop(msg,c){if(msg)chat(msg,c);P.action=null;P.anim='idle';setTool(null);setAct('')}
+
+/* ---------- game tick (0.6s) ---------- */
+function tick(){const t=now();
+ for(const o of objs)if(o.dep&&t>=o.resp){o.dep=false;if(o.kind==='tree'){o.live.visible=true;o.st.visible=false}else{o.ore.visible=true;o.base.material=mat(0x77736b)}}
+ for(const o of objs.slice())if(o.kind==='fire'&&t>=o.until)removeObj(o);
+ const a=P.action;if(!a||P.path.length)return;a.n++;
+ if(a.k==='wc'){const o=a.o,r=TREES[o.type];if(o.dep)return stop();if(a.n%2===0)sfx('chop');if(a.n%4)return;
+  if(!roll(r.lo,r.hi,L('wc'),AXM[S.tools.axe]))return;if(!addItem(r.item))return stop('Your pack is too full to hold any more logs.','r');
+  chat(`You get some ${ITEMS[r.item].n.toLowerCase()}.`);addXp('wc',r.xp);sfx('get');
+  if(Math.random()<r.dep){o.dep=true;o.resp=t+r.resp;o.live.visible=false;o.st.visible=true;return stop()}if(full())stop('Your pack is too full to hold any more logs.','r')}
+ else if(a.k==='mine'){const o=a.o,r=ROCKS[o.type],iv=PKI[S.tools.pick];if(o.dep)return stop();if(a.n%2===0)sfx('mine');if(a.n%iv)return;
+  if(!roll(r.lo,r.hi,L('mine')))return;if(!addItem(r.item))return stop('Your pack is too full to hold any more ore.','r');
+  chat(`You manage to mine some ${r.item==='coal'?'coal':ITEMS[r.item].n.toLowerCase().replace(' ore','')}.`);addXp('mine',r.xp);
+  o.dep=true;o.resp=t+r.resp;o.ore.visible=false;o.base.material=mat(0x5f5b55);stop();if(full())chat('Your pack is now full.','r')}
+ else if(a.k==='fish'){const sp=SPOTS[a.o.type];if(a.n%5)return;const l=L('fish');
+  for(const [id,req,xp,lo,hi] of sp.fish){if(l>=req&&roll(lo,hi,l)){if(!addItem(id))return stop('Your pack is too full to hold any more fish.','r');chat(`You catch ${id==='raw_lobster'?'a lobster':id==='raw_shrimps'?'some shrimps':id==='raw_anchovies'?'some anchovies':'a '+ITEMS[id].n.toLowerCase().replace('raw ','')}.`);addXp('fish',xp);sfx('splash');if(full())stop('Your pack is too full to hold any more fish.','r');break}}}
+ else if(a.k==='cook'){const o=a.o;if(!objs.includes(o))return stop('The fire has burned out.','r');if(a.n%4)return;const l=L('cook');
+  const k=S.inv.findIndex(id=>COOK[id]&&l>=COOK[id][1]);if(k<0){const any=S.inv.find(id=>COOK[id]);return stop(any?`You need a Cooking level of ${COOK[any][1]} to cook ${ITEMS[any].n.toLowerCase().replace('raw ','')}.`:'You have finished cooking.',any?'r':'')}
+  const [out,req,xp,stp]=COOK[S.inv[k]];let p=l>=stp?0:.04+.4*(stp-l)/Math.max(1,stp-req);if(o.kind==='range')p*=.85;
+  const nm=ITEMS[out].n.toLowerCase();if(Math.random()<p){S.inv[k]='burnt_fish';chat(`You accidentally burn the ${nm}.`,'r');sfx('burn')}else{S.inv[k]=out;chat(`You successfully cook the ${nm}.`);addXp('cook',xp);sfx('get')}dirty();
+  if(!S.inv.some(id=>COOK[id]))stop()}
+ else if(a.k==='fm'){if(a.n%3)return;const k=S.inv.indexOf(a.id);if(k<0)return stop();const h=ix(P.i,P.j);if(objAt[h])return stop("You can't light a fire here.",'r');
+  if(Math.random()>Math.min(.95,.45+L('fm')*.012))return;S.inv[k]=null;dirty();spawnFire(P.i,P.j);chat('The fire catches and the logs begin to burn.');addXp('fm',FMK[a.id][1]);sfx('fire');stop();
+  for(const [x,y] of [[-1,0],[1,0],[0,1],[0,-1]]){const ni=P.i+x,nj=P.j+y;if(free(ni,nj)){P.path=[ix(ni,nj)];break}}}}
+
+/* ---------- input on canvas ---------- */
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+function cast(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,camera)}
+function pick(x,y){cast(x,y);const h=[],g=[];for(const m of hits)m.raycast(ray,h);h.sort((p,q)=>p.distance-q.distance);terrain.raycast(ray,g);g.sort((p,q)=>p.distance-q.distance);const tile=g.length?[Math.floor(g[0].point.x),Math.floor(g[0].point.z)]:null;return {o:h.length?h[0].object.userData.o:null,tile}}
+function worldTap(x,y){const r=pick(x,y);hideMenu();if(r.o){if(r.o.kind==='chicken'||r.o.kind==='decor')return examine(r.o);interact(r.o,options(r.o)[0])}else if(r.tile)walkTo(r.tile[0],r.tile[1])}
+function worldMenu(x,y){const r=pick(x,y),it=[];if(r.o)for(const op of options(r.o))it.push({a:op,t:r.o.n,c:r.o.kind==='guide'||r.o.kind==='shop'||r.o.kind==='chicken'?'npc':'obj',fn:()=>interact(r.o,op)});
+ if(r.tile)it.push({a:'Walk here',fn:()=>walkTo(r.tile[0],r.tile[1])});if(it.length)showMenu(x,y,it)}
+const cam={yaw:.75,pitch:.82,dist:12};const ptr=new Map();let tap=null,lp=0,drag=false,pinch=0;
+function audioOn(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume()}
+cv.addEventListener('pointerdown',e=>{audioOn();cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(ptr.size===1){hideMenu();tap={x:e.clientX,y:e.clientY,b:e.button};drag=false;clearTimeout(lp);if(e.button===0)lp=setTimeout(()=>{if(tap&&!drag){worldMenu(tap.x,tap.y);tap=null}},450)}
+ else{clearTimeout(lp);tap=null;const [a,b]=[...ptr.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y)}});
+cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;
+ if(ptr.size===1){if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>9){drag=true;clearTimeout(lp);tap=null}if(drag||!tap){cam.yaw-=dx*.009;cam.pitch=Math.max(.35,Math.min(1.35,cam.pitch+dy*.006))}}
+ p.x=e.clientX;p.y=e.clientY;
+ if(ptr.size===2){const [a,b]=[...ptr.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch>0){cam.dist=Math.max(5,Math.min(22,cam.dist*pinch/d))}pinch=d}});
+function up(e){if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);clearTimeout(lp);if(tap&&!drag&&e.button!==2&&ptr.size===0)worldTap(tap.x,tap.y);if(ptr.size===0){tap=null;drag=false}}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);tap=null;clearTimeout(lp)});
+cv.addEventListener('contextmenu',e=>{e.preventDefault();tap=null;clearTimeout(lp);worldMenu(e.clientX,e.clientY)});
+cv.addEventListener('wheel',e=>{e.preventDefault();cam.dist=Math.max(5,Math.min(22,cam.dist*(1+e.deltaY*.0012)))},{passive:false});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')cam.yaw+=.15;if(e.key==='ArrowRight')cam.yaw-=.15;if(e.key==='ArrowUp')cam.pitch=Math.min(1.35,cam.pitch+.08);if(e.key==='ArrowDown')cam.pitch=Math.max(.35,cam.pitch-.08);if(e.key==='Escape'){hideMenu();closeModal()}});
+
+/* ---------- minimap ---------- */
+const mmc=$('mm'),mx=mmc.getContext('2d'),MS=236/W;
+const mmBase=document.createElement('canvas');mmBase.width=mmBase.height=236;
+{const b=mmBase.getContext('2d');const C={[G]:'#5c8c38',[D]:'#9a7a4c',[SA]:'#d8c48a',[WA]:'#3f7fc0',[ST]:'#8a8274',[FL]:'#a8a090',[ED]:'#2f5a26'};
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){b.fillStyle=C[T[ix(i,j)]];b.fillRect(i*MS,j*MS,MS+.5,MS+.5)}
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(blk[ix(i,j)]&&!objAt[ix(i,j)]&&T[ix(i,j)]!==WA&&T[ix(i,j)]!==ED){b.fillStyle='#c8c0b0';b.fillRect(i*MS,j*MS,MS,MS)}
+ for(const o of objs){const c=o.kind==='tree'?(o.type==='oak'?'#2f4a18':o.type==='willow'?'#7aa040':'#1f5a1c'):o.kind==='rock'?'#4a4640':null;if(c){b.fillStyle=c;b.beginPath();b.arc((o.i+.5)*MS,(o.j+.5)*MS,MS*.42,0,7);b.fill()}}}
+function mmIcon(x,y,c,r){mx.fillStyle=c;mx.strokeStyle='#000';mx.lineWidth=1;mx.beginPath();mx.arc(x*MS,y*MS,r,0,7);mx.fill();mx.stroke()}
+function drawMM(){mx.drawImage(mmBase,0,0);
+ for(const s of spots)mmIcon(s.i+.5,s.j+.5,'#bfe8ff',3.5);
+ for(const o of objs){if(o.kind==='fire')mmIcon(o.i+.5,o.j+.5,'#ff7a1a',3.5);if(o.kind==='bank')mmIcon(o.i+.5,o.j+.5,'#ffd84a',5);if(o.kind==='shop')mmIcon(o.i+.5,o.j+.5,'#ff9ad0',5);if(o.kind==='range')mmIcon(o.i+.5,o.j+.5,'#ff5a3a',4.5)}
+ mmIcon(guide.i+.5,guide.j+.5,'#ffff3a',3);
+ const px=P.x*MS,pz=P.z*MS;mx.save();mx.translate(px,pz);mx.rotate(-cam.yaw+Math.PI);mx.fillStyle='rgba(255,255,255,.25)';mx.beginPath();mx.moveTo(0,0);mx.lineTo(-22,-38);mx.lineTo(22,-38);mx.fill();mx.restore();
+ mx.fillStyle='#fff';mx.fillRect(px-3,pz-3,6,6)}
+mmc.addEventListener('pointerup',e=>{const r=mmc.getBoundingClientRect();const i=Math.floor((e.clientX-r.left)/r.width*W),j=Math.floor((e.clientY-r.top)/r.height*H);audioOn();hideMenu();walkTo(i,j)});

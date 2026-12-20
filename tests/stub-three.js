@@ -1,0 +1,2 @@
+/* Minimal stand-in for three.js so the game logic can run in headless Chrome without WebGL. Every property and call returns another stub. */
+(function(){function mk(){const f=function(){};return new Proxy(f,{get(t,k){if(k===Symbol.toPrimitive)return()=>0;if(k==='length'||k==='count')return 0;if(k===Symbol.iterator||k==='then'||k==='toJSON')return undefined;if(k in t&&k!=='length'&&k!=='name'&&k!=='prototype')return t[k];return t[k]=mk()},apply(){return mk()},construct(){return mk()},set(t,k,v){t[k]=v;return true}})}window.THREE=mk()})();

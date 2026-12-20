@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Ashvale</title>
+<meta name="claude:search" content="Ashvale is a low-poly 3D medieval skilling game in the spirit of old school RuneScape. Tap to walk around a lakeside village, chop trees, mine rocks, fish, light fires and cook, levelling five skills toward 99. It has a bank chest, a tool shop, a minimap and saved progress. A click-to-move RPG built for phones.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="css/style.css">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
+</head><body>
+<canvas id="c"></canvas>
+<div id="load"><div>Ashvale<small id="lmsg">Loading the world…</small></div></div>
+
+<div id="top">
+  <div><div id="act"></div><div id="coins"><svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6" fill="#e8b830" stroke="#7a5a10"/><circle cx="7" cy="7" r="3" fill="none" stroke="#a07a18"/></svg><span id="cn">0</span></div></div>
+  <div id="mmw"><canvas id="mm" width="236" height="236"></canvas><span id="mmn">N</span></div>
+</div>
+<div id="xpd"></div>
+<div id="ovh"></div>
+
+<div id="ui">
+  <div id="chat"></div>
+  <div id="panel">
+    <section id="t-inv"><div id="belt"></div><div id="inv"></div></section>
+    <section id="t-skl" hidden><div id="skl"></div><p id="tot"></p></section>
+    <section id="t-set" hidden>
+      <div class="row"><span>XP rate</span><button class="btn" data-rate="1">Classic ×1</button><button class="btn" data-rate="3">Relaxed ×3</button><button class="btn" data-rate="10">Boosted ×10</button></div>
+      <div class="row"><button class="btn" id="snd">Sound: on</button><button class="btn" id="rst">Reset progress</button></div>
+      <p class="help"><b>Tap</b> to walk or use an object. <b>Hold</b> for more options. <b>Drag</b> to turn the camera, <b>pinch</b> to zoom. Tap the minimap to walk there. In the pack, tap logs to light them and raw fish to cook. Progress saves on this device.</p>
+    </section>
+  </div>
+  <nav id="tabs">
+    <button data-t="inv" class="on"><svg viewBox="0 0 24 24"><path d="M6 8h12l1 12H5z" fill="#8a5a2b" stroke="#000"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="#000" stroke-width="1.6"/></svg>Pack</button>
+    <button data-t="skl"><svg viewBox="0 0 24 24"><rect x="4" y="12" width="4" height="8" fill="#58c04a" stroke="#000"/><rect x="10" y="7" width="4" height="13" fill="#ffd84a" stroke="#000"/><rect x="16" y="3" width="4" height="17" fill="#ff8a4a" stroke="#000"/></svg>Skills</button>
+    <button data-t="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="#9a9a9a" stroke="#000"/><circle cx="12" cy="12" r="3" fill="#3a3025" stroke="#000"/></svg>Options</button>
+  </nav>
+</div>
+
+<div id="modal" hidden><header><b id="mt"></b><button class="btn" id="mx">Close</button></header><div id="mb"></div></div>
+<div id="menu" hidden></div>
+<div id="lvl" hidden></div>
+
+<script src="vendor/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
+<script src="js/data.js"></script>
+<script src="js/map.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+<script src="js/main.js"></script>
+</body></html>

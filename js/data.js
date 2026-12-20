@@ -1,0 +1,45 @@
+/* Ashvale: constants, items, skills, resources, XP table and default save state
+   Plain script (no modules). Files load in order from index.html and share top-level names. */
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('lmsg').textContent='Could not load the 3D engine. Check your connection and reload.';throw new Error('no three')}
+
+/* ---------- seeded random for the map ---------- */
+let seed=20261221;
+function rnd(){seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+
+/* ---------- data ---------- */
+const ITEMS={
+ logs:{n:'Logs',k:'log',c:'#8a5a2b',c2:'#d8b27a',v:4,x:'A bundle of freshly cut logs.'},
+ oak_logs:{n:'Oak logs',k:'log',c:'#6a4520',c2:'#c79c5c',v:10,x:'Heavy logs from an oak.'},
+ willow_logs:{n:'Willow logs',k:'log',c:'#857540',c2:'#e3d79e',v:16,x:'Pale, springy willow logs.'},
+ copper_ore:{n:'Copper ore',k:'ore',c:'#d0773a',v:3,x:'Soft orange ore. Needs smelting.'},
+ tin_ore:{n:'Tin ore',k:'ore',c:'#d6d6cc',v:3,x:'Dull grey ore. Needs smelting.'},
+ iron_ore:{n:'Iron ore',k:'ore',c:'#9a4a30',v:12,x:'Rusty, heavy ore.'},
+ coal:{n:'Coal',k:'ore',c:'#1a1a1a',v:20,x:'A black lump. Burns hot.'},
+ raw_shrimps:{n:'Raw shrimps',k:'fish',c:'#d8a7a0',v:2,x:'A handful of grey shrimps.'},
+ shrimps:{n:'Shrimps',k:'fish',c:'#ea7b4a',v:6,x:'Pink, cooked and ready.'},
+ raw_anchovies:{n:'Raw anchovies',k:'fish',c:'#9aa9bc',v:4,x:'Tiny silver fish.'},
+ anchovies:{n:'Anchovies',k:'fish',c:'#7d6a58',v:10,x:'Salty little things.'},
+ raw_trout:{n:'Raw trout',k:'fish',c:'#a9ba88',v:10,x:'A speckled river trout.'},
+ trout:{n:'Trout',k:'fish',c:'#c08a4a',v:22,x:'Nicely cooked trout.'},
+ raw_salmon:{n:'Raw salmon',k:'fish',c:'#e6a48c',v:16,x:'A fat, pink salmon.'},
+ salmon:{n:'Salmon',k:'fish',c:'#d4703a',v:34,x:'Smells wonderful.'},
+ raw_lobster:{n:'Raw lobster',k:'fish',c:'#3f63a8',v:40,x:'Snappy and blue.'},
+ lobster:{n:'Lobster',k:'lob',c:'#dc432a',v:80,x:'Bright red and delicious.'},
+ burnt_fish:{n:'Burnt fish',k:'fish',c:'#2a2420',v:0,x:'Well, that went badly.'}
+};
+ITEMS.raw_lobster.k='lob';
+const ORDER=Object.keys(ITEMS);
+const COOK={raw_shrimps:['shrimps',1,30,34],raw_anchovies:['anchovies',1,30,34],raw_trout:['trout',15,70,50],raw_salmon:['salmon',25,90,58],raw_lobster:['lobster',40,120,74]};
+const FMK={logs:[1,40],oak_logs:[15,60],willow_logs:[30,90]};
+const TREES={tree:{n:'Tree',lvl:1,xp:25,item:'logs',lo:.35,hi:.95,dep:1,resp:9},oak:{n:'Oak',lvl:15,xp:37.5,item:'oak_logs',lo:.15,hi:.75,dep:.15,resp:15},willow:{n:'Willow',lvl:30,xp:67.5,item:'willow_logs',lo:.1,hi:.6,dep:.12,resp:16}};
+const ROCKS={copper:{n:'Copper rocks',lvl:1,xp:17.5,item:'copper_ore',lo:.4,hi:.98,resp:4,c:0xd0773a},tin:{n:'Tin rocks',lvl:1,xp:17.5,item:'tin_ore',lo:.4,hi:.98,resp:4,c:0xdadad0},iron:{n:'Iron rocks',lvl:15,xp:35,item:'iron_ore',lo:.25,hi:.9,resp:8,c:0x9a4a30},coal:{n:'Coal rocks',lvl:30,xp:50,item:'coal',lo:.12,hi:.65,resp:20,c:0x161616}};
+const SPOTS={net:{opt:'Net',tool:null,fish:[['raw_anchovies',15,40,.15,.5],['raw_shrimps',1,10,.3,.85]]},lure:{opt:'Lure',tool:'rod',fish:[['raw_salmon',30,70,.12,.45],['raw_trout',20,50,.2,.6]]},cage:{opt:'Cage',tool:'pot',fish:[['raw_lobster',40,90,.15,.5]]}};
+const SK=[['wc','Woodcutting'],['fm','Firemaking'],['fish','Fishing'],['cook','Cooking'],['mine','Mining']];
+const SKN=Object.fromEntries(SK);
+const TIER=['Bronze','Iron','Steel','Mithril','Adamant','Rune'],TLV=[1,1,6,21,31,41],TPR=[0,60,250,900,2500,8000],AXM=[1,1.15,1.3,1.5,1.7,2],PKI=[6,5,4,3,3,2];
+const TCOL=[0xb07840,0x8c8c8c,0xc0c0c8,0x4a5a9a,0x4a8a5a,0x4ab0c8];
+const XPT=[0,0];{let p=0;for(let l=1;l<99;l++){p+=Math.floor(l+300*Math.pow(2,l/7));XPT[l+1]=Math.floor(p/4)}}
+const lvl=xp=>{let l=1;while(l<99&&xp>=XPT[l+1])l++;return l};
+
+const S={xp:{wc:0,fm:0,fish:0,cook:0,mine:0},inv:Array(28).fill(null),bank:{},coins:25,tools:{axe:0,pick:0,rod:false,pot:false},pos:[16,22],rate:1,snd:true,talk:0};
