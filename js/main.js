@@ -7,6 +7,7 @@ function layout(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);c
 addEventListener('resize',layout);
 let last=performance.now(),acc=0,clk=0,mmT=0;const v3=new THREE.Vector3();
 function frame(tn){requestAnimationFrame(frame);const dt=Math.min(.1,(tn-last)/1000);last=tn;clk+=dt;acc+=dt;while(acc>=.6){acc-=.6;tick()}
+ updateFalling(dt);
  // movement
  P.moving=false;if(P.path.length){const n=P.path[0],tx=n%W+.5,tz=((n/W)|0)+.5,dx=tx-P.x,dz=tz-P.z,d=Math.hypot(dx,dz),st=3.4*dt;P.moving=d>.01;
   if(d>.001)P.face=Math.atan2(dx,dz);
@@ -16,12 +17,12 @@ function frame(tn){requestAnimationFrame(frame);const dt=Math.min(.1,(tn-last)/1
  pl.g.position.set(P.x,gy(P.x,P.z),P.z);pl.g.rotation.y=P.rot;
  // animation
  const t=clk;
- if(P.rig){const R=P.rig,want=P.moving?'walk':({wc:'chop',mine:'mine',fish:'fish',cook:'cook',fm:'firemaking'}[P.anim]||'idle');
+ if(P.rig){const R=P.rig,want=P.moving?'walk':({wc:'chop',buck:'buck',mine:'mine',fish:'fish',cook:'cook',fm:'firemaking'}[P.anim]||'idle');
   if(want!==R.clip&&R.acts[want]){const from=R.acts[R.clip],to=R.acts[want];to.reset().play();if(from)to.crossFadeFrom(from,.2,false);R.clip=want}
-  if(R.acts.walk)R.acts.walk.timeScale=1.35;R.mixer.update(dt)}
+  R.mixer.update(dt)}
  else{const p=P.parts;let lL=0,lR=0,kL=0,kR=0,aL=0,aR=0,eL=-.12,eR=-.12,by=0,lean=0,hy=0;
  if(P.moving){const s=Math.sin(t*11);lL=s*.6;lR=-s*.6;kL=Math.max(0,Math.sin(t*11+1.6))*1.0+.08;kR=Math.max(0,Math.sin(t*11+1.6+Math.PI))*1.0+.08;aL=-s*.5;aR=s*.5;eL=-.35-Math.max(0,s)*.3;eR=-.35-Math.max(0,-s)*.3;by=Math.abs(Math.cos(t*11))*.045;lean=.06}
- else if(P.anim==='wc'){const w=Math.sin(t*6.5);aR=-1.4+w*1.05;eR=-.25-Math.max(0,w)*.4;aL=-.7+w*.35;eL=-.9;lean=.1+w*.05;kL=kR=.15}
+ else if(P.anim==='wc'||P.anim==='buck'){const w=Math.sin(t*6.5);aR=-1.4+w*1.05;eR=-.25-Math.max(0,w)*.4;aL=-.7+w*.35;eL=-.9;lean=.1+w*.05;kL=kR=.15}
  else if(P.anim==='mine'){const w=Math.sin(t*7.5);aR=-1.55+w*1.1;eR=-.2-Math.max(0,w)*.5;aL=-1.1+w*.4;eL=-.8;lean=.2+w*.08;kL=kR=.25;by=-.03}
  else if(P.anim==='fish'){aR=-1.0+Math.sin(t*1.8)*.08;eR=-.5;aL=-.7;eL=-1.0;hy=-.15}
  else if(P.anim==='cook'){aR=-.9+Math.sin(t*5)*.12;aL=-.9-Math.sin(t*5)*.12;eL=eR=-.9;lean=.12;hy=-.25}
@@ -49,6 +50,7 @@ function frame(tn){requestAnimationFrame(frame);const dt=Math.min(.1,(tn-last)/1
  // camera
  ct.lerp(v3.set(P.x,gy(P.x,P.z)+.8,P.z),Math.min(1,dt*8));const cp=Math.cos(cam.pitch);
  camera.position.set(ct.x+Math.sin(cam.yaw)*cp*cam.dist,ct.y+Math.sin(cam.pitch)*cam.dist,ct.z+Math.cos(cam.yaw)*cp*cam.dist);camera.lookAt(ct);
+ if(shake>0){shake=Math.max(0,shake-dt);const q=shake*.25;camera.position.x+=(Math.random()-.5)*q;camera.position.y+=(Math.random()-.5)*q}
  sun.position.set(ct.x+9,ct.y+18,ct.z+5);sun.target.position.copy(ct);
  // overheads
  const tn2=now();for(let n=ohs.length-1;n>=0;n--){const o=ohs[n];if(tn2>o.until){o.el.remove();ohs.splice(n,1);continue}o.obj.getWorldPosition(v3);v3.y+=o.obj===pl.g?1.75:1.85;v3.project(camera);

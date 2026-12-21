@@ -28,6 +28,7 @@ function sfx(k){if(!S.snd||!AC)return;try{
  if(k==='chop')tone('square',160,60,.05,.09);
  else if(k==='mine'){tone('triangle',1500,900,.07,.12);tone('triangle',2100,1400,.03,.08,.02)}
  else if(k==='splash')tone('sine',600,180,.06,.22);
+ else if(k==='fall'){tone('sawtooth',90,40,.09,.45);tone('triangle',180,60,.06,.3,.05)}
  else if(k==='get')tone('triangle',660,990,.05,.12);
  else if(k==='coin'){tone('square',988,988,.03,.06);tone('square',1319,1319,.03,.12,.06)}
  else if(k==='fire')tone('sawtooth',120,50,.04,.35);
@@ -144,12 +145,12 @@ function addXp(k,base){const a=base*S.rate,old=L(k);S.xp[k]=Math.min(2e8,S.xp[k]
 
 /* ---------- world interaction ---------- */
 function options(o){switch(o.kind){
- case 'tree':return['Chop down','Examine'];case 'rock':return['Mine','Prospect','Examine'];case 'spot':return[SPOTS[o.type].opt,'Examine'];
+ case 'tree':return[o.fallen?'Chop up':'Chop down','Examine'];case 'rock':return['Mine','Prospect','Examine'];case 'spot':return[SPOTS[o.type].opt,'Examine'];
  case 'range':case 'fire':return['Cook','Examine'];case 'bank':return['Bank','Examine'];case 'shop':return['Trade','Examine'];
  case 'guide':return['Talk-to','Examine'];default:return['Examine']}}
 const EXAM={tree:'A commonly found tree.',oak:'A sturdy old oak.',willow:'Its branches trail in the water.',copper:'A rock with copper in it.',tin:'A rock with tin in it.',iron:'A rock with iron in it.',coal:'A rock with coal in it.',net:'Small fish are jumping here.',lure:'Trout are rising to the surface.',cage:'Deep water. Lobsters live here.'};
 function examine(o){let t;if(o.kind==='tree'||o.kind==='rock'||o.kind==='spot')t=EXAM[o.type];else if(o.kind==='range')t='A hot iron range. Burns less food than a fire.';else if(o.kind==='fire')t='Toasty.';else if(o.kind==='bank')t='Your belongings are safe in here.';else if(o.kind==='shop')t='Mara sells tools and buys whatever you gather.';else if(o.kind==='guide')t='He has lived in Ashvale longer than anyone.';else if(o.kind==='chicken'){t='Yep. Definitely a chicken.';say(o.g,'Bwaak!',2)}else t=o.x||'Nothing interesting.';
- if(o.kind==='rock'&&o.dep)t='There is no ore left in this rock right now.';if(o.kind==='tree'&&o.dep)t='A stump. It will grow back.';chat(t)}
+ if(o.kind==='rock'&&o.dep)t='There is no ore left in this rock right now.';if(o.kind==='tree'&&o.dep)t='A stump. It will grow back.';else if(o.kind==='tree'&&o.fallen)t='A felled tree, ready to be chopped into logs.';chat(t)}
 function cancelAction(){P.action=null;P.pending=null;P.anim='idle';setTool(null);setAct('')}
 function walkTo(i,j){closeModal();cancelAction();const {dist,prev}=bfs(P.i,P.j);let g=ix(i,j);
  if(!inb(i,j)||dist[g]<0){let bd=1e9;g=-1;for(let k=0;k<W*H;k++)if(dist[k]>=0){const d=Math.hypot(k%W-i,((k/W)|0)-j);if(d<bd){bd=d;g=k}}}
@@ -165,7 +166,7 @@ function arrive(){const pd=P.pending;if(!pd)return;P.pending=null;const o=pd.o;i
  P.face=Math.atan2(o.i+.5-P.x,o.j+.5-P.z);begin(o,pd.opt)}
 function begin(o,opt){const k=o.kind;
  if(k==='tree'){const r=TREES[o.type];if(o.dep)return chat('This tree has been cut down.');if(L('wc')<r.lvl){setAct('');return chat(`You need a Woodcutting level of ${r.lvl} to chop this tree.`,'r')}if(full()){setAct('');return chat('Your pack is too full to hold any more logs.','r')}
-  chat('You swing your axe at the '+r.n.toLowerCase()+'.');P.action={k:'wc',o,n:0};P.anim='wc';setTool('axe',S.tools.axe)}
+  chat(o.fallen?'You start chopping up the '+r.n.toLowerCase()+'.':'You swing your axe at the '+r.n.toLowerCase()+'.');P.action={k:'wc',o,n:0};P.anim=o.fallen?'buck':'wc';setTool('axe',S.tools.axe)}
  else if(k==='rock'){const r=ROCKS[o.type];if(o.dep){setAct('');return chat('There is currently no ore available in this rock.')}if(L('mine')<r.lvl){setAct('');return chat(`You need a Mining level of ${r.lvl} to mine this rock.`,'r')}if(full()){setAct('');return chat('Your pack is too full to hold any more ore.','r')}
   chat('You swing your pick at the rock.');P.action={k:'mine',o,n:0};P.anim='mine';setTool('pick',S.tools.pick)}
  else if(k==='spot'){const sp=SPOTS[o.type];if(sp.tool&&!S.tools[sp.tool]){setAct('');return chat(`You need a ${sp.tool==='rod'?'fly fishing rod':'lobster pot'} to fish here. Mara's stall sells them.`,'r')}
@@ -184,13 +185,19 @@ function stop(msg,c){if(msg)chat(msg,c);P.action=null;P.anim='idle';setTool(null
 
 /* ---------- game tick (0.6s) ---------- */
 function tick(){const t=now();
- for(const o of objs)if(o.dep&&t>=o.resp){o.dep=false;if(o.kind==='tree'){o.live.visible=true;o.st.visible=false}else{o.setDep(false)}}
+ for(const o of objs)if(o.dep&&t>=o.resp){o.dep=false;if(o.kind==='tree')resetTree(o);else o.setDep(false)}
  for(const o of objs.slice())if(o.kind==='fire'&&t>=o.until)removeObj(o);
  const a=P.action;if(!a||P.path.length)return;a.n++;
  if(a.k==='wc'){const o=a.o,r=TREES[o.type];if(o.dep)return stop();if(a.n%2===0)sfx('chop');if(a.n%4)return;
-  if(!roll(r.lo,r.hi,L('wc'),AXM[S.tools.axe]))return;if(!addItem(r.item))return stop('Your pack is too full to hold any more logs.','r');
+  if(a.wait>0){a.wait--;return}  // the tree is still coming down
+  if(!roll(r.lo,r.hi,L('wc'),AXM[S.tools.axe]))return;
+  if(!o.fallen){o.cuts=(o.cuts||0)+1;addXp('wc',r.xp*.5);
+   if(o.cuts<r.fell)return chat('You cut a deep notch into the '+r.n.toLowerCase()+'.');
+   fellTree(o,Math.atan2(o.i+.5-P.x,o.j+.5-P.z));o.left=r.logs[0]+((Math.random()*(r.logs[1]-r.logs[0]+1))|0);
+   chat('Timber! The '+r.n.toLowerCase()+' comes crashing down.');a.wait=1;P.anim='buck';setAct(`Chop up <b>${esc(o.n)}</b>`);return}
+  if(!addItem(r.item))return stop('Your pack is too full to hold any more logs.','r');
   chat(`You get some ${ITEMS[r.item].n.toLowerCase()}.`);addXp('wc',r.xp);sfx('get');
-  if(Math.random()<r.dep){o.dep=true;o.resp=t+r.resp;o.live.visible=false;o.st.visible=true;return stop()}if(full())stop('Your pack is too full to hold any more logs.','r')}
+  if(--o.left<=0){o.dep=true;o.resp=t+r.resp;clearTrunk(o);return stop('You have chopped up the whole tree.')}if(full())stop('Your pack is too full to hold any more logs.','r')}
  else if(a.k==='mine'){const o=a.o,r=ROCKS[o.type],iv=PKI[S.tools.pick];if(o.dep)return stop();if(a.n%2===0)sfx('mine');if(a.n%iv)return;
   if(!roll(r.lo,r.hi,L('mine')))return;if(!addItem(r.item))return stop('Your pack is too full to hold any more ore.','r');
   chat(`You manage to mine some ${r.item==='coal'?'coal':ITEMS[r.item].n.toLowerCase().replace(' ore','')}.`);addXp('mine',r.xp);

@@ -35,7 +35,8 @@ ITEMS.raw_lobster.k='lob';
 const ORDER=Object.keys(ITEMS);
 const COOK={raw_shrimps:['shrimps',1,30,34],raw_anchovies:['anchovies',1,30,34],raw_trout:['trout',15,70,50],raw_salmon:['salmon',25,90,58],raw_lobster:['lobster',40,120,74]};
 const FMK={logs:[1,40],oak_logs:[15,60],willow_logs:[30,90]};
-const TREES={tree:{n:'Tree',lvl:1,xp:25,item:'logs',lo:.35,hi:.95,dep:1,resp:9},oak:{n:'Oak',lvl:15,xp:37.5,item:'oak_logs',lo:.15,hi:.75,dep:.15,resp:15},willow:{n:'Willow',lvl:30,xp:67.5,item:'willow_logs',lo:.1,hi:.6,dep:.12,resp:16}};
+// fell: successful cuts to bring the tree down; logs: [min,max] logs from chopping up the felled trunk
+const TREES={tree:{n:'Tree',lvl:1,xp:25,item:'logs',lo:.35,hi:.95,fell:1,logs:[1,2],resp:9},oak:{n:'Oak',lvl:15,xp:37.5,item:'oak_logs',lo:.15,hi:.75,fell:2,logs:[3,6],resp:15},willow:{n:'Willow',lvl:30,xp:67.5,item:'willow_logs',lo:.1,hi:.6,fell:2,logs:[4,7],resp:16}};
 const ROCKS={copper:{n:'Copper rocks',lvl:1,xp:17.5,item:'copper_ore',lo:.4,hi:.98,resp:4,c:0xd0773a},tin:{n:'Tin rocks',lvl:1,xp:17.5,item:'tin_ore',lo:.4,hi:.98,resp:4,c:0xdadad0},iron:{n:'Iron rocks',lvl:15,xp:35,item:'iron_ore',lo:.25,hi:.9,resp:8,c:0x9a4a30},coal:{n:'Coal rocks',lvl:30,xp:50,item:'coal',lo:.12,hi:.65,resp:20,c:0x161616}};
 const SPOTS={net:{opt:'Net',tool:null,fish:[['raw_anchovies',15,40,.15,.5],['raw_shrimps',1,10,.3,.85]]},lure:{opt:'Lure',tool:'rod',fish:[['raw_salmon',30,70,.12,.45],['raw_trout',20,50,.2,.6]]},cage:{opt:'Cage',tool:'pot',fish:[['raw_lobster',40,90,.15,.5]]}};
 const SK=[['wc','Woodcutting'],['fm','Firemaking'],['fish','Fishing'],['cook','Cooking'],['mine','Mining']];

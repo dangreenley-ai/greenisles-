@@ -14,6 +14,7 @@ Opening `index.html` directly also works. On a phone on the same Wi-Fi, use your
 ## What's in it
 
 - **Skills:** Woodcutting, Firemaking, Fishing, Cooking, Mining (OSRS XP curve, 0.6 s game ticks)
+- **Felling:** chop a tree with level side swings until it topples (`fell` cuts in `TREES`), then chop the trunk into logs with overhead swings (`logs` range); the stump grows back
 - **World:** a 64×64 tile valley: village and pond in the middle, woods (NW), oaks on a hill (N), lake with willows and fishing spots (E), mine (SW), cabbage farm and chicken pen
 - **Village:** bank chest, Mara's tool stall (sells axe/pickaxe tiers up to rune, fly rod, lobster pot; buys everything), range, Old Fennick with tips
 - **UI:** 28-slot pack, skills panel, options (XP rate ×1/×3/×10, sound), chat box, minimap, hold-for-options menus
@@ -69,7 +70,7 @@ Everything you see in the world is made in Blender by scripts in `blender/` and 
 
 - `ashvale_classic.py`: the old-school look (per-face vertex colours, flat shading), trees, rocks, cottages
 - `ashvale_heroes.py`: the adult low-poly characters (adventurer, Old Fennick, Mara)
-- `ashvale_rig.py`: 17-bone rig and the animations (idle, walk, chop, mine, fish, cook, firemaking)
+- `ashvale_rig.py`: 17-bone rig and the animations: idle, run (clip `walk`, matched to the 3.4 tiles/s move speed), fish, cook, firemaking, and the two-handed tool swings `chop` (felling), `buck` (chopping up) and `mine`. Tool swings key the tool's path and let IK put both hands on the handle, then bake to plain bone rotations (`TOOL_ANIMS`, `apply_tool_anim`)
 - `ashvale_export.py`: exports everything in game units. Run `python3 blender/ashvale_export.py` (needs `pip install bpy`)
 
 `js/assets.js` loads the models before the world is built. If a model is missing (or you open the game from `file://`, or add `?noassets`), the old code-built version is used instead, which is also what the smoke test exercises.

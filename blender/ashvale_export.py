@@ -162,17 +162,20 @@ def glb_summary(path):
 
 def export_all():
     os.makedirs(OUT, exist_ok=True); report = {}
+    only = sys.argv[2].split(',') if len(sys.argv) > 2 else None
     for name, fn in STATIC.items():
+        if only and name not in only: continue
         C.reset(); o = C.model(name, fn()); gltf_export(os.path.join(OUT, name + '.glb'), [o]); report[name] = glb_summary(os.path.join(OUT, name + '.glb'))
     for kind in ('copper', 'tin', 'iron', 'coal'):
+        if only and 'rock_' + kind not in only: continue
         C.reset(); C.R.seed(4); o = C.model('rock_' + kind, C.rock(kind)); C.color_ore(o, kind); p = os.path.join(OUT, 'rock_' + kind + '.glb'); gltf_export(p, [o]); report['rock_' + kind] = glb_summary(p)
     for kind in ('axe', 'pickaxe', 'net', 'rod', 'pot', 'pan', 'tinderbox'):
+        if only and 'prop_' + kind not in only: continue
         C.reset(); o = RG.prop(kind); p = os.path.join(OUT, 'prop_' + kind + '.glb'); gltf_export(p, [o]); report['prop_' + kind] = glb_summary(p)
-    A = RG.ANIMS()
     for nm, c in [('adventurer', Hh.ADVENTURER), ('fennick', Hh.FENNICK), ('mara', Hh.MARA)]:
+        if only and nm not in only: continue
         C.reset(); arm, mesh, k = RG.build_rigged(c, nm)
-        names = list(A) if nm == 'adventurer' else ['idle', 'walk']
-        for an in names: L, keys = A[an]; RG.apply_anim(arm, k, an, L, keys)
+        RG.all_anims(arm, k, None if nm == 'adventurer' else ['idle', 'walk'])
         arm.animation_data.action = None
         for pb in arm.pose.bones: pb.rotation_euler = (0, 0, 0); pb.location = (0, 0, 0)
         p = os.path.join(OUT, nm + '.glb'); gltf_export(p, [arm, mesh], anim=True); report[nm] = glb_summary(p)

@@ -17,6 +17,9 @@ const go=async()=>{for(let n=0;n<300&&P.path.length;n++)await w(50)};
 const run=async(k,op,f,want)=>{const o=objs.filter(f).sort((a,b)=>Math.hypot(a.i-P.i,a.j-P.j)-Math.hypot(b.i-P.i,b.j-P.j))[0];
  interact(o,op);await go();for(let n=0;n<400&&!S.inv.some(want);n++){tick();if(!P.action&&!S.inv.some(want)){interact(o,op);await go()}}out.push([k,S.inv.some(want)])};
 await run('woodcutting','Chop down',o=>o.type==='tree'&&!o.dep,i=>i==='logs');
+{const tr=objs.filter(o=>o.type==='tree'&&!o.dep&&!o.fallen).sort((a,b)=>Math.hypot(a.i-P.i,a.j-P.j)-Math.hypot(b.i-P.i,b.j-P.j))[0];let fell=false,n0=S.inv.filter(i=>i==='logs').length;
+ interact(tr,'Chop down');await go();for(let n=0;n<600&&!tr.dep;n++){tick();fell=fell||!!tr.fallen;if(!P.action&&!tr.dep){interact(tr,tr.fallen?'Chop up':'Chop down');await go()}}
+ out.push(['tree falls, then chops into logs',fell&&tr.dep&&S.inv.filter(i=>i==='logs').length>n0]);for(let n=0;n<40;n++)tick();}
 await run('mining','Mine',o=>o.type==='copper'&&!o.dep,i=>i==='copper_ore');
 await run('fishing','Net',o=>o.type==='net',i=>i==='raw_shrimps');
 const before=objs.filter(o=>o.kind==='fire').length;lightLog(S.inv.indexOf('logs'));for(let n=0;n<40;n++)tick();

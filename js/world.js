@@ -87,7 +87,18 @@ function makeRock(type){{const a=A('rock_'+type),e=A('rock_empty');if(a&&e){cons
  const bm=bake(body,ROCKM);return {g,base:bm,ore,parts:bm?[bm]:[]}}
 
 /* trees (spaced so the woods feel open) */
-function addTree(type,i,j){const m=makeTree(type);place({kind:'tree',type,n:TREES[type].n,mesh:m.g,live:m.live,st:m.st,hit:hitbox(1.8)},i,j)}
+function addTree(type,i,j){const m=makeTree(type),piv=new THREE.Group(),tilt=new THREE.Group();m.g.remove(m.live);tilt.add(m.live);piv.add(tilt);m.g.add(piv);
+ place({kind:'tree',type,n:TREES[type].n,mesh:m.g,live:m.live,st:m.st,piv,tilt,hit:hitbox(1.8)},i,j)}
+// felling: the tree topples away from the player (dir = angle it falls toward), then lies as a trunk to chop up
+const falling=[];let shake=0;
+function fellTree(o,dir){o.fallen=true;o.st.visible=true;o.piv.rotation.y=dir;o.fall={t:0,sink:-1};falling.push(o)}
+function clearTrunk(o){if(o.fall)o.fall.sink=0;else{o.live.visible=false}}
+function resetTree(o){o.fallen=false;o.cuts=0;o.left=0;o.fall=null;o.tilt.rotation.set(0,0,0);o.tilt.position.y=0;o.live.visible=true;o.st.visible=false}
+function updateFalling(dt){for(let n=falling.length-1;n>=0;n--){const o=falling[n],f=o.fall;if(!f){falling.splice(n,1);continue}f.t+=dt;
+  const T1=1.15,A=1.42;let a;if(f.t<T1){const u=f.t/T1;a=u*u*u*A}else{const v=f.t-T1;a=A-.07*Math.sin(v*14)*Math.exp(-v*5)}
+  if(f.t>=T1&&!f.landed){f.landed=true;sfx('fall');shake=.25}
+  o.tilt.rotation.x=a;
+  if(f.sink>=0){f.sink+=dt;o.tilt.position.y=-f.sink*.9;if(f.sink>.8){o.live.visible=false;o.fall=null;falling.splice(n,1)}}}}
 for(let j=5;j<=25;j++)for(let i=4;i<=25;i++)if(isG(i,j)&&free(i,j)&&!near(i,j,'tree',1)&&rnd()<.42)addTree('tree',i,j);
 for(let j=5;j<=20;j++)for(let i=34;i<=46;i++)if(isG(i,j)&&free(i,j)&&!near(i,j,'tree',1)&&rnd()<.28)addTree('oak',i,j);
 for(let j=10;j<=50;j++)for(let i=38;i<=52;i++)if(isG(i,j)&&tt(i+1,j)===SA&&free(i,j)&&!near(i,j,'tree',1)&&rnd()<.55)addTree('willow',i,j);
