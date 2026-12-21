@@ -66,12 +66,12 @@ def body_spec(H=1.6, robe=False, female=False):
     E = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5)]
     for s in (-1, 1):
         b = len(V)
-        V += [(s*.095, 0, .95), (s*.1, -.005, .72), (s*.105, 0, .5), (s*.105, .01, .27), (s*.11, .015, .07), (s*.11, -.12, .03)]
-        Rr += [(.09, .09), (.076, .076), (.056, .056), (.06, .062), (.045, .048), (.045, .034)]
+        V += [(s*.095, 0, .95), (s*.1, -.005, .72), (s*.105, 0, .5), (s*.105, .01, .27), (s*.11, .015, .075), (s*.11, -.12, .055)]
+        Rr += [(.09, .09), (.076, .076), (.056, .056), (.06, .062), (.048, .05), (.05, .04)]
         E += [(0, b), (b, b+1), (b+1, b+2), (b+2, b+3), (b+3, b+4), (b+4, b+5)]
         a = len(V)
         V += [(s*sh, 0, 1.43), (s*(sh+.025), .0, 1.3), (s*(sh+.055), .0, 1.12), (s*(sh+.075), -.01, .92), (s*(sh+.085), -.02, .83), (s*(sh+.09), -.035, .74)]
-        Rr += [(.058, .058), (.054, .052), (.042, .042), (.036, .033), (.03, .024), (.033, .016)]
+        Rr += [(.058, .058), (.054, .052), (.042, .042), (.036, .033), (.034, .028), (.042, .022)]
         E += [(4, a), (a, a+1), (a+1, a+2), (a+2, a+3), (a+3, a+4), (a+4, a+5)]
     V = [(x*k, y*k, z*k) for x, y, z in V]; Rr = [(a*k, b*k) for a, b in Rr]
     me = bpy.data.meshes.new('body'); me.from_pydata(V, E, []); o = bpy.data.objects.new('body', me); bpy.context.scene.collection.objects.link(o)
@@ -79,7 +79,10 @@ def body_spec(H=1.6, robe=False, female=False):
     for i, r in enumerate(Rr): sv[i].radius = r
     sv[0].use_root = True
     s = o.modifiers.new('sub', 'SUBSURF'); s.levels = 1
-    o = apply_all(o); return decim(o, .55), k
+    o = apply_all(o); o = decim(o, .55)
+    for v in o.data.vertices:  # flat soles that sit on the ground
+        if v.co.z < .035 * k: v.co.z = 0.0
+    return o, k
 
 def head(k, HZ):
     """Low-poly sculpted head: narrow jaw, brow ridge, nose, eye sockets, back of skull."""
@@ -124,7 +127,15 @@ def offset_shell(src, keep, off, name, thick=.012, dec=None):
     return decim(o, dec) if dec else o
 
 # ---------------------------------------------------------------- characters
+def _seg(items, bone):
+    """Tag parts added since the previous call with the bone they follow (None = nearest bone)."""
+    st = _seg.__dict__.setdefault('last', [0, None]); start, cur = st
+    for it in items[start:]:
+        if not hasattr(it, 'bone'): it.bone = cur
+    st[0], st[1] = len(items), bone
+
 def character(c):
+    _seg.__dict__['last'] = [0, None]
     """c: dict of colours/features. Returns one mesh object (Blender: Z up, facing -Y)."""
     items = []
     b, k = body_spec(c.get('H', 1.6), female=c.get('female'))
@@ -138,18 +149,22 @@ def character(c):
         if z < .98 and abs(p.x) / k < .22: return legs
         return shirt
     items.append(Sculpt(b, body_col))
+    _seg(items, None)
     # boot cuffs
     for s in (-1, 1): items.append(C.cyl(C.ORE.get('x', boots) if False else boots, (s*.105*k, .01*k, .29*k), .072*k, .072*k, .05*k, seg=8, jit=.04))
     if c.get('jerkin'):
         items.append(Sculpt(offset_shell(b, lambda p: .98*k < p.z < 1.47*k and abs(p.x) < .2*k and not (p.y < -.03*k and abs(p.x) < .035*k), .012*k, 'jerkin', .012*k), lambda p: c['jerkin'], .05))
+    _seg(items, 'hips')
     if c.get('skirt'):
         sk_ = lathe('skirt', [(.17*k, .99*k), (.2*k, .8*k), (.23*k, .62*k)] if not c.get('long') else [(.17*k, .99*k), (.22*k, .7*k), (.27*k, .35*k), (.3*k, .02*k)], steps=12, sy=.78)
         items.append(Sculpt(sk_, lambda p: c['skirt'], .05))
     if c.get('apron'):
         items.append(C.box(c['apron'], (0, -.14*k, .72*k), (.27*k, .015*k, .5*k), rot=(.08, 0, 0), jit=.04))
+    _seg(items, 'hips')
     items.append(C.cyl(c.get('belt', '#2e2218'), (0, 0, 1.0*k), .168*k, .168*k, .05*k, seg=10, sc=(1, .72, 1), jit=.04))
     items.append(C.box('#a08038', (0, -.12*k, 1.0*k), (.045*k, .015*k, .04*k), jit=0))
     if c.get('pouch'): items.append(C.box('#5e4630', (.15*k, -.06*k, .93*k), (.07*k, .05*k, .09*k), rot=(0, 0, .4), jit=.06))
+    _seg(items, 'head')
     # head, face colouring: eyes in sockets, brows, lips
     h = head(k, HZ); hz = HZ
     h_shape = h.copy(); h_shape.data = h.data.copy(); bpy.context.scene.collection.objects.link(h_shape)
@@ -185,27 +200,33 @@ def character(c):
             if v.co.z > .1*k: v.co.y += (v.co.z - .1*k) * .7
         hd.transform(Matrix.Translation((0, .012*k, HZ + .012*k)) @ Matrix.Diagonal((.95, 1.02, 1.12, 1)))
         o = mesh_obj('hood', hd); o.modifiers.new('sol', 'SOLIDIFY').thickness = .014*k; items.append(Sculpt(apply_all(o), lambda p: c['hood'], .05))
+    _seg(items, 'chest')
     if c.get('cloak'):  # hooded cloak worn with the hood down: back panel + rolled hood at the shoulders
-        cl = offset_shell(b, lambda p: 1.0*k < p.z < 1.5*k and p.y > -.02*k and abs(p.x) < .24*k, .02*k, 'cloak', .014*k)
+        cl = offset_shell(b, lambda p: 1.0*k < p.z < 1.5*k and p.y > .0 and abs(p.x) < .19*k, .03*k, 'cloak', .014*k)
         bm = bmesh.new(); bm.from_mesh(cl.data)
         for v in bm.verts:
             if v.co.z < 1.2*k: v.co.z -= (1.2*k - v.co.z) * 1.6; v.co.y += (1.2*k - v.co.z) * .12
         bm.to_mesh(cl.data); bm.free(); items.append(Sculpt(cl, lambda p: c['cloak'], .06))
         items.append(C.cyl(c['cloak'], (0, .03*k, 1.47*k), .13*k, .15*k, .09*k, seg=10, sc=(1.1, .95, 1), jit=.06))
         items.append(C.box(c.get('clasp', '#a08038'), (-.09*k, -.1*k, 1.42*k), (.03*k, .015*k, .03*k), jit=0))
+    _seg(items, 'hips')
     if c.get('robe'):
         items.append(Sculpt(lathe('robe', [(.3*k, .0), (.27*k, .25*k), (.22*k, .6*k), (.19*k, .95*k), (.2*k, 1.2*k), (.21*k, 1.36*k), (.15*k, 1.47*k), (.07*k, 1.52*k)], steps=14, sy=.78), lambda p: c['robe'] if p.z > .05 else c.get('trim', c['robe']), .05))
         for s in (-1, 1):
-            items.append(C.limb(c['robe'], (s*.215*k, 0, 1.41*k), (s*.29*k, -.02*k, .88*k), .065*k, .11*k, seg=8, jit=.05))
+            sl = C.limb(c['robe'], (s*.215*k, 0, 1.41*k), (s*.29*k, -.02*k, .88*k), .065*k, .11*k, seg=8, jit=.05); sl.bone = None; items.append(sl)
+    _seg(items, 'chest')
     if c.get('sash'): items.append(C.limb(c['sash'], (-.15*k, -.15*k, 1.42*k), (.16*k, -.15*k, 1.0*k), .016*k, .016*k, seg=5, jit=.05))
+    _seg(items, 'hand.L')
     if c.get('staff'):
         pts = [(-.33*k, -.05*k, 0), (-.34*k, -.06*k, .6*k), (-.32*k, -.05*k, 1.2*k), (-.35*k, -.06*k, 1.7*k), (-.31*k, -.05*k, 1.85*k)]
         for a, b_ in zip(pts, pts[1:]): items.append(C.limb('#4e3622', a, b_, .022*k, .02*k, seg=5, jit=.08))
         items.append(C.ico('#8acbd8', (-.32*k, -.05*k, 1.9*k), (.035*k, .035*k, .06*k), sub=0, jit=.1))
+    _seg(items, 'prop')
     if c.get('axe'):
         items += [C.limb('#6a4a2c', (.31*k, -.13*k, .55*k), (.31*k, .0, 1.12*k), .016*k, .014*k, seg=5, jit=.05),
                   C.poly('#8e9094', [(0, .05*k), (.07*k, .07*k), (.12*k, .02*k), (.12*k, -.07*k), (.07*k, -.09*k), (0, -.05*k)], .016*k, .06, loc=(.31*k, .0, 1.05*k)),
                   C.box('#4a3a2a', (.31*k, -.005*k, 1.06*k), (.03*k, .045*k, .06*k))]
+    _seg(items, None)
     bpy.data.objects.remove(h_shape)
     return build(c.get('name', 'character'), items)
 

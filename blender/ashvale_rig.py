@@ -1,0 +1,239 @@
+"""Ashvale rigging and animation (Blender 5.x, by script).
+
+    python3 blender/ashvale_rig.py preview   # animated preview GIF of every animation
+    python3 blender/ashvale_rig.py export    # skinned, animated .glb files into assets/models
+
+Low-poly characters use near-rigid skinning (each vertex follows its nearest one or two bones),
+like old-school games. Animations are hand-keyed poses with simple easing.
+Blender: Z up, character faces -Y. Bone local X: negative swings a hanging limb forward.
+"""
+import bpy, bmesh, math, random, sys, os, colorsys
+from mathutils import Vector, Matrix, Euler
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ashvale_classic as C
+import ashvale_heroes as Hh
+from ashvale_heroes import Sculpt, hexrgb, srgb2lin, vc_material
+
+R = random.Random(9)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+D = math.radians
+
+# ---------------------------------------------------------------- skeleton (matches heroes.body_spec)
+def bone_table(k, female=False):
+    sh = .2 if not female else .18
+    B = {'hips': ((0, 0, .98), (0, 0, 1.08), None), 'spine': ((0, 0, 1.08), (0, 0, 1.22), 'hips'), 'chest': ((0, 0, 1.22), (0, 0, 1.44), 'spine'),
+         'neck': ((0, 0, 1.44), (0, 0, 1.53), 'chest'), 'head': ((0, 0, 1.53), (0, 0, 1.76), 'neck')}
+    for side, s in (('L', 1), ('R', -1)):
+        B['thigh.' + side] = ((s*.095, 0, .95), (s*.105, 0, .5), 'hips')
+        B['shin.' + side] = ((s*.105, 0, .5), (s*.11, .015, .075), 'thigh.' + side)
+        B['foot.' + side] = ((s*.11, .015, .075), (s*.11, -.13, .05), 'shin.' + side)
+        B['upper_arm.' + side] = ((s*sh, 0, 1.43), (s*(sh + .055), 0, 1.12), 'chest')
+        B['forearm.' + side] = ((s*(sh + .055), 0, 1.12), (s*(sh + .085), -.02, .83), 'upper_arm.' + side)
+        B['hand.' + side] = ((s*(sh + .085), -.02, .83), (s*(sh + .09), -.035, .7), 'forearm.' + side)
+    return {n: (Vector(h) * k, Vector(t) * k, p) for n, (h, t, p) in B.items()}
+
+def seg_dist(p, a, b):
+    ab = b - a; t = max(0, min(1, (p - a).dot(ab) / max(1e-9, ab.length_squared))); return (p - (a + ab * t)).length
+
+# ---------------------------------------------------------------- build a skinned character
+def build_rigged(c, name):
+    """Build the character's parts (see heroes.character) and keep each vertex's bone hint."""
+    items = []
+    orig_build = Hh.build
+    Hh.build = lambda nm, its: items.extend(its) or None
+    try: Hh.character(dict(c, axe=False))
+    finally: Hh.build = orig_build
+    k = c.get('H', 1.6) / 1.75
+    bm = bmesh.new(); cols = []; hint = {}
+    def add_face(verts, col, jit):
+        try: f = bm.faces.new(verts)
+        except ValueError: return
+        h, l, s = colorsys.rgb_to_hls(*hexrgb(col)); l = max(0, min(1, l + R.uniform(-jit, jit) * (.6 + l)))
+        cols.append((f, colorsys.hls_to_rgb(h, l, s)))
+    for it in items:
+        bone = getattr(it, 'bone', None)
+        if bone == 'prop': continue
+        if isinstance(it, Sculpt):
+            o = it.obj; me = o.data; mw = o.matrix_world
+            vm = [bm.verts.new(mw @ v.co) for v in me.vertices]
+            for v in vm: hint[v] = bone
+            for p in me.polygons: add_face([vm[i] for i in p.vertices], it.colfn(mw @ p.center), it.jit)
+            bpy.data.objects.remove(o)
+        else:
+            sub = bmesh.new(); it.build(sub); sub.transform(it.mw); m = {v: bm.verts.new(v.co) for v in sub.verts}
+            for v in m.values(): hint[v] = bone
+            for f in sub.faces: add_face([m[v] for v in f.verts], it.col, it.jit)
+            sub.free()
+    bm.verts.index_update(); bm.faces.index_update()
+    vhint = [hint.get(v) for v in bm.verts]; fc = {f.index: col for f, col in cols}
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
+    for p in me.polygons:
+        col = fc.get(p.index, (1, 0, 1)); p.use_smooth = False
+        for li in p.loop_indices: ca.data[li].color = (srgb2lin(col[0]), srgb2lin(col[1]), srgb2lin(col[2]), 1)
+    me.materials.append(vc_material())
+    mesh = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(mesh)
+    # armature
+    bones = bone_table(k, c.get('female'))
+    ad = bpy.data.armatures.new(name + '_rig'); arm = bpy.data.objects.new(name + '_rig', ad); bpy.context.scene.collection.objects.link(arm)
+    bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT')
+    for n, (h, t, p) in bones.items():
+        eb = ad.edit_bones.new(n); eb.head, eb.tail = h, t; eb.roll = 0
+    for n, (h, t, p) in bones.items():
+        if p: ad.edit_bones[n].parent = ad.edit_bones[p]; ad.edit_bones[n].use_connect = False
+    bpy.ops.object.mode_set(mode='OBJECT')
+    # weights: hinted parts follow one bone; the rest blend their two nearest bones (arms/legs only near joints)
+    groups = {n: mesh.vertex_groups.new(name=n) for n in bones}
+    body_bones = [n for n in bones if n not in ('head', 'neck')]
+    for v in me.vertices:
+        hb = vhint[v.index]
+        if hb in bones: groups[hb].add([v.index], 1.0, 'REPLACE'); continue
+        p = v.co; ds = sorted((seg_dist(p, bones[n][0], bones[n][1]), n) for n in (bones if p.z > 1.47 * k else body_bones))
+        (d1, n1), (d2, n2) = ds[0], ds[1]
+        w1 = 1 / (d1 ** 4 + 1e-12); w2 = 1 / (d2 ** 4 + 1e-12); tot = w1 + w2
+        if d2 - d1 > .04 * k: groups[n1].add([v.index], 1.0, 'REPLACE')
+        else: groups[n1].add([v.index], w1 / tot, 'REPLACE'); groups[n2].add([v.index], w2 / tot, 'REPLACE')
+    mod = mesh.modifiers.new('rig', 'ARMATURE'); mod.object = arm; mesh.parent = arm
+    for pb in arm.pose.bones: pb.rotation_mode = 'XYZ'
+    return arm, mesh, k
+
+# ---------------------------------------------------------------- props (separate meshes; the game attaches them to hand.R)
+def prop(kind):
+    P = []
+    if kind == 'axe':
+        P += [C.limb('#6a4a2c', (0, 0, -.06), (0, -.5, .0), .016, .014, seg=6),
+              C.poly('#8e9094', [(0, .05), (.07, .07), (.12, .02), (.12, -.07), (.07, -.09), (0, -.05)], .016, .06, loc=(0, -.45, .0), rot=(math.pi/2, 0, math.pi/2)),
+              C.box('#4a3a2a', (0, -.45, .0), (.03, .06, .045))]
+    elif kind == 'pickaxe':
+        P += [C.limb('#6a4a2c', (0, 0, -.06), (0, -.55, 0), .017, .015, seg=6),
+              C.limb('#8e9094', (0, -.52, 0), (0, -.5, .2), .02, .004, seg=5), C.limb('#8e9094', (0, -.52, 0), (0, -.5, -.2), .02, .004, seg=5), C.box('#4a3a2a', (0, -.52, 0), (.035, .04, .05))]
+    elif kind == 'net':
+        P += [C.limb('#6a4a2c', (0, 0, -.06), (0, -.5, .05), .014, .012, seg=6), C.cyl('#b8a880', (0, -.6, .06), .12, .12, .02, seg=10, rot=(D(80), 0, 0)),
+              C.cyl('#c8bc98', (0, -.6, -.04), .11, .03, .18, seg=8, jit=.1)]
+    elif kind == 'rod':
+        P += [C.limb('#7a5a32', (0, 0, -.1), (0, -1.1, .6), .016, .006, seg=5), C.cyl('#555555', (0, -.05, .0), .03, .03, .03, seg=8, rot=(0, D(90), 0))]
+    elif kind == 'pan':
+        P += [C.limb('#3a3a3c', (0, 0, 0), (0, -.25, .0), .012, .012, seg=5), C.cyl('#2e2e30', (0, -.38, .0), .13, .11, .04, seg=10), C.cyl('#c8784a', (0, -.38, .02), .09, .09, .01, seg=8)]
+    elif kind == 'tinderbox':
+        P += [C.box('#5a4a3a', (0, -.04, 0), (.06, .04, .04))]
+    return C.model('prop_' + kind, P)
+
+def attach(obj, arm, bone):
+    """Glue a prop to a bone at the rest pose (Child Of constraint, for preview renders)."""
+    pb = arm.pose.bones[bone]; bpy.context.view_layer.update()
+    tail = arm.matrix_world @ pb.bone.tail_local          # rest pose, not the current animated pose
+    obj.matrix_world = Matrix.Translation(tail) @ arm.matrix_world.to_3x3().to_4x4() @ obj.matrix_world
+    con = obj.constraints.new('CHILD_OF'); con.target = arm; con.subtarget = bone
+    con.inverse_matrix = (arm.matrix_world @ pb.bone.matrix_local).inverted()
+    return obj
+
+# ---------------------------------------------------------------- animation library
+# each pose: {bone: (x, y, z) degrees}; root height offset via 'hips' location z (metres) under key '_z'
+def P(**kw): return kw
+
+def mirror(pose):
+    out = {}
+    for b, v in pose.items():
+        if b.endswith('.L'): out[b[:-2] + '.R'] = (v[0], -v[1], -v[2])
+        elif b.endswith('.R'): out[b[:-2] + '.L'] = (v[0], -v[1], -v[2])
+        else: out[b] = v
+    return out
+
+def ANIMS():
+    relax = {'upper_arm.L': (0, 0, -6), 'upper_arm.R': (0, 0, 6), 'forearm.L': (-8, 0, 0), 'forearm.R': (-8, 0, 0)}
+    walkA = {'thigh.L': (-28, 0, 0), 'shin.L': (8, 0, 0), 'foot.L': (12, 0, 0), 'thigh.R': (24, 0, 0), 'shin.R': (38, 0, 0), 'foot.R': (-10, 0, 0),
+             'upper_arm.L': (22, 0, -6), 'upper_arm.R': (-24, 0, 6), 'forearm.L': (-10, 0, 0), 'forearm.R': (-28, 0, 0), 'spine': (4, 0, -4), 'chest': (0, 0, 6), '_z': 0.0}
+    walkP = {'thigh.L': (-6, 0, 0), 'shin.L': (4, 0, 0), 'thigh.R': (2, 0, 0), 'shin.R': (52, 0, 0), 'foot.R': (-18, 0, 0), 'upper_arm.L': (6, 0, -6), 'upper_arm.R': (-6, 0, 6),
+             'forearm.L': (-14, 0, 0), 'forearm.R': (-16, 0, 0), 'spine': (4, 0, 0), '_z': .025}
+    A = {}
+    A['idle'] = (48, [(0, dict(relax, chest=(0, 0, 0), head=(0, 0, 0))), (24, dict(relax, chest=(-2, 0, 0), head=(2, 0, 4), **{'upper_arm.L': (2, 0, -7), 'upper_arm.R': (2, 0, 7)})), (48, dict(relax, chest=(0, 0, 0), head=(0, 0, 0)))])
+    A['walk'] = (24, [(0, walkA), (6, walkP), (12, mirror(walkA)), (18, mirror(walkP)), (24, walkA)])
+    # chop: wind up overhead behind, strike forward-down, recoil
+    up = {'upper_arm.R': (-150, 0, 18), 'forearm.R': (-50, 0, 0), 'hand.R': (-20, 0, 0), 'upper_arm.L': (-14, 0, -10), 'forearm.L': (-30, 0, 0), 'spine': (-4, 0, 14), 'chest': (-6, 0, 14), 'head': (4, 0, -12),
+          'thigh.L': (-14, 0, 0), 'shin.L': (14, 0, 0), 'thigh.R': (8, 0, 0), 'shin.R': (6, 0, 0)}
+    hit = {'upper_arm.R': (-62, 0, 8), 'forearm.R': (-14, 0, 0), 'hand.R': (70, 0, 0), 'upper_arm.L': (8, 0, -10), 'forearm.L': (-24, 0, 0), 'spine': (10, 0, -10), 'chest': (10, 0, -16), 'head': (-4, 0, 10),
+           'thigh.L': (-18, 0, 0), 'shin.L': (20, 0, 0), 'thigh.R': (10, 0, 0), 'shin.R': (10, 0, 0), '_z': -.02}
+    A['chop'] = (24, [(0, up), (9, up), (13, hit), (17, hit), (24, up)])
+    # mine: two-handed pick, high overhead then a heavy downward strike with a bend at the knees
+    mu = {'upper_arm.R': (-165, 0, 10), 'forearm.R': (-40, 0, 0), 'upper_arm.L': (-160, 0, -16), 'forearm.L': (-55, 0, 0), 'spine': (-8, 0, 0), 'chest': (-8, 0, 0), 'head': (6, 0, 0),
+          'thigh.L': (-16, 0, 0), 'shin.L': (16, 0, 0), 'thigh.R': (10, 0, 0), 'shin.R': (8, 0, 0)}
+    mh = {'upper_arm.R': (-48, 0, 10), 'forearm.R': (-20, 0, 0), 'upper_arm.L': (-52, 0, -24), 'forearm.L': (-34, 0, 0), 'spine': (18, 0, 0), 'chest': (16, 0, 0), 'head': (-8, 0, 0),
+          'thigh.L': (-30, 0, 0), 'shin.L': (40, 0, 0), 'thigh.R': (-6, 0, 0), 'shin.R': (30, 0, 0), '_z': -.07}
+    A['mine'] = (24, [(0, mu), (8, mu), (12, mh), (17, mh), (24, mu)])
+    # fish (net): hold the net out over the water, gentle dips
+    fa = {'upper_arm.R': (-62, 0, 6), 'forearm.R': (-30, 0, 0), 'hand.R': (95, 0, 0), 'upper_arm.L': (-48, 0, -20), 'forearm.L': (-50, 0, 0), 'spine': (8, 0, 0), 'chest': (6, 0, 0), 'head': (8, 0, 0),
+          'thigh.L': (-10, 0, 0), 'shin.L': (12, 0, 0), 'thigh.R': (6, 0, 0), 'shin.R': (6, 0, 0)}
+    fb = dict(fa, **{'upper_arm.R': (-54, 0, 6), 'hand.R': (105, 0, 0), 'upper_arm.L': (-40, 0, -20), 'spine': (12, 0, 0)})
+    A['fish'] = (48, [(0, fa), (24, fb), (48, fa)])
+    # cook: crouched slightly over the fire/range, pan forward, shake it
+    ca = {'upper_arm.R': (-52, 0, 10), 'forearm.R': (-48, 0, 0), 'hand.R': (62, 0, 0), 'upper_arm.L': (-40, 0, -14), 'forearm.L': (-60, 0, 0), 'spine': (14, 0, 0), 'chest': (8, 0, 0), 'head': (16, 0, 0),
+          'thigh.L': (-22, 0, 0), 'shin.L': (30, 0, 0), 'thigh.R': (-22, 0, 0), 'shin.R': (30, 0, 0), '_z': -.04}
+    cb = dict(ca, **{'upper_arm.R': (-46, 0, 14), 'forearm.R': (-54, 0, 0), 'hand.R': (68, 0, 0)})
+    A['cook'] = (24, [(0, ca), (6, cb), (12, ca), (18, cb), (24, ca)])
+    # firemaking: kneel on the right knee, strike the tinderbox over the logs
+    ka = {'thigh.L': (-85, 0, 0), 'shin.L': (82, 0, 0), 'foot.L': (4, 0, 0), 'thigh.R': (-8, 0, 0), 'shin.R': (96, 0, 0), 'foot.R': (-40, 0, 0),
+          'spine': (14, 0, 0), 'chest': (10, 0, 0), 'head': (18, 0, 0), 'upper_arm.R': (-46, 0, 8), 'forearm.R': (-56, 0, 0), 'upper_arm.L': (-46, 0, -8), 'forearm.L': (-56, 0, 0), '_z': -.44}
+    kb = dict(ka, **{'upper_arm.R': (-34, 0, 4), 'forearm.R': (-44, 0, 0), 'upper_arm.L': (-50, 0, -10)})
+    A['firemaking'] = (24, [(0, ka), (5, kb), (10, ka), (15, kb), (24, ka)])
+    return A
+
+def apply_anim(arm, k, name, length, keys):
+    """Create an action from key poses; un-keyed bones return to rest."""
+    act = bpy.data.actions.new(name); act.use_fake_user = True
+    arm.animation_data_create(); arm.animation_data.action = act
+    allb = set(b for _, pose in keys for b in pose if b != '_z') | {'hips'}
+    for f, pose in keys:
+        for b in allb:
+            pb = arm.pose.bones[b]; x, y, z = pose.get(b, (0, 0, 0)); pb.rotation_euler = (D(x), D(y), D(z))
+            pb.keyframe_insert('rotation_euler', frame=f + 1)
+        hz = pose.get('_z', 0.0) * k
+        arm.pose.bones['hips'].location = (0, hz, 0)  # bone-local Y is world up for the vertical hips bone
+        arm.pose.bones['hips'].keyframe_insert('location', frame=f + 1)
+    return act
+
+# ---------------------------------------------------------------- preview
+def preview(out_gif):
+    from PIL import Image, ImageDraw, ImageFont
+    names = ['idle', 'walk', 'chop', 'mine', 'fish', 'cook', 'firemaking']
+    tools = {'chop': 'axe', 'mine': 'pickaxe', 'fish': 'net', 'cook': 'pan', 'firemaking': 'tinderbox'}
+    frames_dir = '/tmp/ashvale-anim'; os.makedirs(frames_dir, exist_ok=True)
+    A = ANIMS(); FR = 12  # frames per animation in the preview (sampled evenly)
+    for nm in names:
+        C.reset(); Hh.light(); C.terrain(4)
+        arm, mesh, k = build_rigged(Hh.ADVENTURER, 'adv'); arm.rotation_euler = (0, 0, D(-10))
+        L, keys = A[nm]; apply_anim(arm, k, nm, L, keys)
+        if nm in tools:
+            pr = prop(tools[nm]); attach(pr, arm, 'hand.R')
+        if nm == 'firemaking':
+            lg = C.model('logs', [C.limb('#5a3a22', (-.2, -.55, .05), (.2, -.45, .05), .045, .045, seg=6), C.limb('#4a3020', (-.15, -.4, .1), (.15, -.62, .1), .04, .04, seg=6)]); lg.parent = None
+            lg.location = (0, 0, 0); lg.rotation_euler = (0, 0, D(-10))
+        C.camera((2.3, -3.0, 1.45), (0, 0, .78), 50)
+        s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.samples = 8; s.cycles.max_bounces = 1; s.view_settings.view_transform = 'Standard'
+        try: s.cycles.use_denoising = True
+        except Exception: pass
+        s.render.resolution_x = s.render.resolution_y = 360
+        for i in range(FR):
+            s.frame_set(1 + round(i * L / FR)); s.render.filepath = f'{frames_dir}/{nm}_{i:02d}.png'; bpy.ops.render.render(write_still=True)
+        print('anim done', nm, flush=True)
+    # grid gif: 4 x 2, labelled
+    cell = 360; W, H = cell * 4, cell * 2 + 0
+    try: font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 22)
+    except Exception: font = ImageFont.load_default()
+    frames = []
+    for i in range(FR):
+        g = Image.new('RGB', (W, H), (40, 34, 28))
+        for n, nm in enumerate(names):
+            im = Image.open(f'{frames_dir}/{nm}_{i:02d}.png').convert('RGB'); x, y = (n % 4) * cell, (n // 4) * cell
+            g.paste(im, (x, y)); d = ImageDraw.Draw(g); d.rectangle((x + 8, y + 8, x + 8 + 12 * len(nm) + 16, y + 40), fill=(20, 16, 12)); d.text((x + 16, y + 11), nm.capitalize(), fill=(255, 216, 74), font=font)
+        d = ImageDraw.Draw(g); x, y = 3 * cell, cell; d.text((x + 24, y + 150), 'Ashvale\nanimation preview', fill=(220, 210, 190), font=font)
+        frames.append(g)
+    frames[0].save(out_gif, save_all=True, append_images=frames[1:], duration=90, loop=0)
+    print('gif', out_gif, flush=True)
+
+if __name__ == '__main__':
+    what = sys.argv[1] if len(sys.argv) > 1 else 'preview'
+    if what == 'preview': preview('/tmp/ashvale-samples/animations.gif')
+    if what == 'test':
+        C.reset(); arm, mesh, k = build_rigged(Hh.ADVENTURER, 'adv'); A = ANIMS()
+        for nm, (L, keys) in A.items(): apply_anim(arm, k, nm, L, keys)
+        print('ok', len(mesh.data.polygons), 'faces', len(arm.data.bones), 'bones', len(bpy.data.actions), 'actions')
