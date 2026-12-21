@@ -65,7 +65,7 @@ Notes for when we get there:
 
 ## Models (Blender)
 
-Everything you see in the world is made in Blender by scripts in `blender/` and exported to `assets/models/*.glb`:
+Everything you see in the world is made in Blender by scripts in `blender/` and exported to `assets/models/*.glb`, then copied to self-contained `*.json` glTF by `python3 tools/glb2json.py` (the game loads the `.json`; the artifact host won't serve `.glb`):
 
 - `ashvale_classic.py`: the old-school look (per-face vertex colours, flat shading), trees, rocks, cottages
 - `ashvale_heroes.py`: the adult low-poly characters (adventurer, Old Fennick, Mara)

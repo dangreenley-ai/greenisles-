@@ -75,7 +75,7 @@ function loadAssets(done) {
   const finish = () => { if (finished) return; finished = true; clearTimeout(timer); done() };
   const timer = setTimeout(finish, 20000);
   const tick = () => { left--; if (msg) msg.textContent = `Loading models… ${MODEL_LIST.length - left}/${MODEL_LIST.length}`; if (left <= 0) finish() };
-  for (const n of MODEL_LIST) loader.load('assets/models/' + n + '.glb', g => { try { ASSETS[n] = prepAsset(n, g) } catch (e) { console.warn(n, e) } tick() }, undefined, () => tick());
+  for (const n of MODEL_LIST) loader.load('assets/models/' + n + '.json', g => { try { ASSETS[n] = prepAsset(n, g) } catch (e) { console.warn(n, e) } tick() }, undefined, () => tick());
 }
 
 // load models, then the scripts that build the world and run the game, in order
