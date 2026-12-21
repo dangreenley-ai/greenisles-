@@ -125,6 +125,62 @@ def anvil():
             box(I, (0, 0, .39), (.26, .18, .08), jit=.03), box(I, (0, 0, .47), (.14, .11, .1), jit=.03), box(I2, (-.02, 0, .56), (.4, .17, .09), jit=.02),
             cyl(I2, (.27, 0, .565), .065, .005, .2, seg=6, rot=(0, D(90), 0), jit=.02), box(I, (-.24, 0, .55), (.08, .13, .07), jit=.02)]
 
+def bridge():
+    """Side rails, posts and stone footings for a 2-tile-wide plank bridge; the deck itself is plank terrain. Spans 5 tiles along Y."""
+    P = []
+    for s_ in (-1, 1):
+        x = s_ * 1.08
+        for k in range(6):
+            y = -2.5 + k
+            P += [cyl(WOOD, (x, y, .32), .06, .07, .7, seg=5), cyl('#7a756c', (x, y, -.25), .16, .2, .6, seg=6, jit=.1)]
+        P += [box('#7a5530', (x, 0, .62), (.08, 5.1, .08)), box('#6a4a2c', (x, 0, .38), (.06, 5.1, .06))]
+        for k in range(5): P.append(box('#6a4a2c', (x, -2 + k, .5), (.05, .9, .05), rot=(D(14) * (1 if k % 2 else -1), 0, 0)))
+    for k in range(10): P.append(box('#8a6a40' if k % 2 else '#7a5a36', (0, -2.25 + k * .5, .02), (2.1, .46, .06), jit=.08))
+    return P
+
+def ruin_tower():
+    """A broken old watchtower: a ring of coursed stone, highest at the back, with fallen blocks."""
+    P = []; R = 1.25
+    for r in range(9):
+        for k in range(14):
+            a = (k + (r % 2) * .5) / 14 * math.tau; top = 9 - 6 * max(0, math.cos(a - .6)) ** 2   # the side facing the road has crumbled
+            if r >= top or (r < 2 and abs(math.sin(a)) < .2 and math.cos(a) < 0): continue
+            P.append(box(STONE if (k + r) % 3 else '#7d776c', (math.cos(a) * R, math.sin(a) * R, .17 + r * .34), (.6, .34, .34), rot=(0, 0, a + math.pi / 2), jit=.12))
+    for k in range(7):
+        a = k * 1.9; d = 1.8 + (k % 3) * .4
+        P.append(box('#857f74', (math.cos(a) * d, math.sin(a) * d, .14), (.5, .32, .28), rot=(D(k * 13), D(k * 7), a), jit=.15))
+    P.append(box('#6a6458', (0, 0, .05), (1.9, 1.9, .1), jit=.1))
+    return P
+
+def standing_stone():
+    return [box('#8a857a', (0, 0, .85), (.5, .32, 1.7), rot=(D(3), D(-4), 0), jit=.18), box('#7a756c', (0, 0, .08), (.7, .5, .16), jit=.2)]
+
+def rowboat():
+    P = [cyl('#6a4a2c', (0, 0, .2), .42, .3, .36, seg=8, sc=(1, 2.6, 1), jit=.06), cyl('#3a5a7a', (0, 0, .36), .36, .36, .02, seg=8, sc=(1, 2.5, 1), jit=0),
+         box('#8a6a40', (0, .35, .34), (.66, .16, .04)), box('#8a6a40', (0, -.45, .34), (.6, .16, .04))]
+    P += [box('#a8875a', (.22, 0, .45), (.05, 1.4, .04), rot=(0, D(30), D(8))), box('#a8875a', (-.22, .1, .45), (.05, 1.4, .04), rot=(0, D(-30), D(-8)))]
+    return P
+
+def pier():
+    """Posts and a rail for a 1-tile pier section (the deck is plank terrain)."""
+    return [cyl(DARK, (x, y, -.15), .07, .08, 1.0, seg=5) for x in (-.48, .48) for y in (-.45, .45)] + [box('#7a5530', (.5, 0, .55), (.06, 1.0, .06)), cyl(DARK, (.5, 0, .3), .05, .05, .55, seg=5)]
+
+def lighthouse():
+    P = [cyl('#7d776c', (0, 0, .4), 1.6, 1.8, .8, seg=9, jit=.15)]
+    for r in range(6): P.append(cyl('#e8e2d6' if r % 2 == 0 else '#b8342a', (0, 0, 1.2 + r * .9), .82 - r * .05, .85 - r * .05, .9, seg=10, jit=.03))
+    P += [cyl('#3a3a3c', (0, 0, 6.65), .75, .75, .12, seg=10, jit=0), cyl('#ffe49a', (0, 0, 7.05), .45, .45, .7, seg=8, jit=0),
+          cyl('#3a3a3c', (0, 0, 7.55), .62, .05, .5, seg=8, jit=0)]
+    for k in range(8):
+        a = k / 8 * math.tau; P.append(cyl('#3a3a3c', (math.cos(a) * .72, math.sin(a) * .72, 6.95), .02, .02, .5, seg=4))
+    return P
+
+def bench():
+    return [box('#8a6a40', (0, 0, .42), (1.2, .36, .06)), box('#7a5a36', (0, .16, .7), (1.2, .06, .3))] + [box(DARK, (x, 0, .2), (.06, .32, .42)) for x in (-.5, .5)]
+
+def inn_sign():
+    return [cyl(WOOD, (0, 0, 1.1), .05, .06, 2.2, seg=5), box(WOOD, (.35, 0, 2.05), (.75, .06, .06)), box('#2e4a6a', (.5, 0, 1.68), (.5, .04, .42), jit=.04),
+            box('#d8a830', (.5, -.03, 1.7), (.26, .02, .18), jit=0), cyl('#d8a830', (.5, -.03, 1.7), .12, .12, .02, seg=8, rot=(D(90), 0, 0), jit=0)]
+
 def lamp():
     return [cyl('#333336', (0, 0, .85), .05, .07, 1.7, seg=6), cyl('#333336', (0, 0, .05), .13, .15, .1, seg=6), box('#333336', (.12, 0, 1.62), (.3, .04, .04)),
             box('#ffd27a', (.26, 0, 1.5), (.16, .16, .2), jit=0), cyl('#333336', (.26, 0, 1.65), .13, 0, .1, seg=4, rot=(0, 0, math.pi/4))]
@@ -172,7 +228,8 @@ STATIC = {
     'tree_tree': lambda: C.tree('tree'), 'tree_oak': lambda: C.tree('oak'), 'tree_willow': lambda: C.tree('willow'), 'tree_pine': lambda: C.tree('pine'), 'stump': stump,
     'rock_empty': lambda: C.rock(None), 'cottage': cottage, 'bank_hall': bank_hall, 'chest': chest, 'stall': stall, 'well': well, 'range': range_,
     'lamp': lamp, 'barrel': barrel, 'crate': crate, 'woodpile': woodpile, 'coop': coop, 'scarecrow': scarecrow, 'signpost': signpost, 'chicken': chicken,
-    'fence_post': fence_post, 'fence_rail': fence_rail, 'furnace': furnace, 'anvil': anvil}
+    'fence_post': fence_post, 'fence_rail': fence_rail, 'furnace': furnace, 'anvil': anvil,
+    'bridge': bridge, 'ruin_tower': ruin_tower, 'standing_stone': standing_stone, 'rowboat': rowboat, 'pier': pier, 'lighthouse': lighthouse, 'bench': bench, 'inn_sign': inn_sign}
 
 def gltf_export(path, objs, anim=False):
     for o in bpy.context.scene.objects: o.select_set(o in objs)
@@ -198,10 +255,10 @@ def export_all():
     for kind in ('copper', 'tin', 'iron', 'coal'):
         if only and 'rock_' + kind not in only: continue
         C.reset(); C.R.seed(4); o = C.model('rock_' + kind, C.rock(kind)); C.color_ore(o, kind); p = os.path.join(OUT, 'rock_' + kind + '.glb'); gltf_export(p, [o]); report['rock_' + kind] = glb_summary(p)
-    for kind in ('axe', 'pickaxe', 'net', 'rod', 'pot', 'pan', 'tinderbox', 'hammer'):
+    for kind in ('axe', 'pickaxe', 'net', 'rod', 'pot', 'pan', 'tinderbox', 'hammer', 'knife'):
         if only and 'prop_' + kind not in only: continue
         C.reset(); o = RG.prop(kind); p = os.path.join(OUT, 'prop_' + kind + '.glb'); gltf_export(p, [o]); report['prop_' + kind] = glb_summary(p)
-    for nm, c in [('adventurer', Hh.ADVENTURER), ('fennick', Hh.FENNICK), ('mara', Hh.MARA)]:
+    for nm, c in [('adventurer', Hh.ADVENTURER), ('fennick', Hh.FENNICK), ('mara', Hh.MARA), ('wren', Hh.WREN)]:
         if only and nm not in only: continue
         C.reset(); arm, mesh, k = RG.build_rigged(c, nm)
         RG.all_anims(arm, k, None if nm == 'adventurer' else ['idle', 'walk'])

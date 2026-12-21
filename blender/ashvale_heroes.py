@@ -237,6 +237,9 @@ FENNICK = dict(name='fennick', H=1.58, skin='#c49478', shirt='#3e3a52', legs='#2
 MARA = dict(name='mara', H=1.52, female=True, skin='#d0a080', shirt='#6a7a52', legs='#4a4238', boots='#3a2a1c', skirt='#6a7a52', long=True, apron='#d8cdb4',
             headscarf='#a8823c', hair='#5a3a22', brow='#4a2e1c', belt='#5a4030')
 
+WREN = dict(name='wren', H=1.64, skin='#b98060', shirt='#8a6a44', jerkin='#3e5a3a', legs='#4a4238', boots='#3a2a1c', gloves='#6a4a2a', belt='#2e2218',
+            hair='#2a1c12', brow='#24160e', beard='#2a1c12', beardLen=.03, pouch=True)
+
 def light():
     C.classic_light('#9fc0da'); s = bpy.data.objects['sun']; s.data.use_shadow = True; s.data.angle = math.radians(6); s.data.energy = 2.8
     bpy.context.scene.world.node_tree.nodes['Background'].inputs['Strength'].default_value = 1.05

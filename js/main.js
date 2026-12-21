@@ -12,15 +12,25 @@ function frame(tn){requestAnimationFrame(frame);const dt=Math.min(.1,(tn-last)/1
  P.moving=false;if(P.path.length){const n=P.path[0],tx=n%W+.5,tz=((n/W)|0)+.5,dx=tx-P.x,dz=tz-P.z,d=Math.hypot(dx,dz),st=3.4*dt;P.moving=d>.01;
   if(d>.001)P.face=Math.atan2(dx,dz);
   if(d<=st){P.x=tx;P.z=tz;P.path.shift();P.i=n%W;P.j=(n/W)|0;if(!P.path.length){P.moving=false;arrive()}}else{P.x+=dx/d*st;P.z+=dz/d*st}
-  if(mode){const o=mode==='smelt'?furnaceO:mode==='smith'?anvilO:objs.find(q=>q.kind===mode);if(o&&Math.hypot(o.i+.5-P.x,o.j+.5-P.z)>2.2)closeModal()}}
+  if(mode){const o=modalO;if(o&&Math.hypot(o.i+.5-P.x,o.j+.5-P.z)>2.2)closeModal()}}
+ // auto-travel: position comes from the clock, so it carries on while the game is closed
+ if(S.travel){const tr=S.travel,f=(Date.now()-tr.t0)/1000*TRAVEL_SPD,n=tr.path.length-1;
+  if(f>=n)travelArrived(tr,false);
+  else{const k=Math.floor(f),u=f-k,a=tr.path[k],b=tr.path[k+1],ax=a%W+.5,az=((a/W)|0)+.5,bx=b%W+.5,bz=((b/W)|0)+.5;
+   P.x=ax+(bx-ax)*u;P.z=az+(bz-az)*u;const c=u<.5?a:b;P.i=c%W;P.j=(c/W)|0;P.face=Math.atan2(bx-ax,bz-az);P.moving=true;
+   if(clk-(P.trvT||0)>.5){P.trvT=clk;showTravelBar()}}}
+ // name the area when you walk into a new one
+ if(clk-(P.regT||0)>.5){P.regT=clk;const r=regionAt(P.j);if(r!==P.region){if(P.region)areaToast(r);P.region=r}
+  for(const o of objs)if(o.mesh){const v=Math.abs(o.i+.5-ct.x)<44&&Math.abs(o.j+.5-ct.z)<58;if(o.mesh.visible!==v)o.mesh.visible=v}
+  for(const m of CULL)m.visible=Math.abs(m.position.x-ct.x)<44&&Math.abs(m.position.z-ct.z)<58}
  let df=P.face-P.rot;df=Math.atan2(Math.sin(df),Math.cos(df));P.rot+=df*Math.min(1,dt*12);
  {const st=P.action&&!P.path.length&&(P.action.k==='smith'||P.action.k==='smelt')?.32:0;P.step=(P.step||0)+(st-(P.step||0))*Math.min(1,dt*5);
   const sx=P.x+Math.sin(P.rot)*P.step,sz=P.z+Math.cos(P.rot)*P.step;pl.g.position.set(sx,gy(sx,sz),sz);pl.g.rotation.y=P.rot}
  // animation
  const t=clk;
- if(P.rig){const R=P.rig,want=P.moving?'walk':({wc:'chop',buck:'buck',mine:'mine',fish:'fish',cook:'cook',fm:'firemaking',smelt:'cook',smith:'smith'}[P.anim]||'idle');
+ if(P.rig){const R=P.rig,want=P.moving?(S.travel?'stroll':'walk'):({fletch:'fletch',wc:'chop',buck:'buck',mine:'mine',fish:'fish',cook:'cook',fm:'firemaking',smelt:'cook',smith:'smith'}[P.anim]||'idle');
   if(want!==R.clip&&R.acts[want]){const from=R.acts[R.clip],to=R.acts[want];to.reset().play();if(from)to.crossFadeFrom(from,.2,false);R.clip=want}
-  R.mixer.update(dt)}
+  if(R.acts.stroll)R.acts.stroll.timeScale=TRAVEL_SPD/1.02;R.mixer.update(dt)}
  else{const p=P.parts;let lL=0,lR=0,kL=0,kR=0,aL=0,aR=0,eL=-.12,eR=-.12,by=0,lean=0,hy=0;
  if(P.moving){const s=Math.sin(t*11);lL=s*.6;lR=-s*.6;kL=Math.max(0,Math.sin(t*11+1.6))*1.0+.08;kR=Math.max(0,Math.sin(t*11+1.6+Math.PI))*1.0+.08;aL=-s*.5;aR=s*.5;eL=-.35-Math.max(0,s)*.3;eR=-.35-Math.max(0,-s)*.3;by=Math.abs(Math.cos(t*11))*.045;lean=.06}
  else if(P.anim==='wc'||P.anim==='buck'){const w=Math.sin(t*6.5);aR=-1.4+w*1.05;eR=-.25-Math.max(0,w)*.4;aL=-.7+w*.35;eL=-.9;lean=.1+w*.05;kL=kR=.15}
@@ -66,11 +76,13 @@ function save(){if(!dirtyF)return;dirtyF=false;try{localStorage.setItem(KEY,JSON
 setInterval(()=>{dirtyF=dirtyF||!!P.moving;save()},4000);
 addEventListener('visibilitychange',()=>{if(document.hidden){dirtyF=true;save()}});
 addEventListener('pagehide',()=>{dirtyF=true;save()});
+let areaT=0;function areaToast(n){const e=$('area');if(!e)return;e.textContent=n;e.hidden=false;e.style.animation='none';void e.offsetWidth;e.style.animation='';clearTimeout(areaT);areaT=setTimeout(()=>e.hidden=true,2600)}
 function boot(d){let s=d&&d.xp?d:null;if(!s){try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
  const fresh=!(s&&s.xp);
- if(!fresh){Object.assign(S,s);S.xp=Object.assign({wc:0,fm:0,fish:0,cook:0,mine:0,smith:0},s.xp);if(s.dn===undefined)S.dn=true;S.tools=Object.assign({axe:0,pick:0,rod:false,pot:false},s.tools);S.inv=(s.inv||[]).slice(0,28).map(v=>ITEMS[v]?v:null);while(S.inv.length<28)S.inv.push(null);S.bank=s.bank||{}}
+ if(!fresh){Object.assign(S,s);S.xp=Object.assign({wc:0,fm:0,fish:0,cook:0,mine:0,smith:0,fletch:0},s.xp);S.qty=(s.qty||[]).slice(0,28);while(S.qty.length<28)S.qty.push(0);if(s.dn===undefined)S.dn=true;S.tools=Object.assign({axe:0,pick:0,rod:false,pot:false},s.tools);S.inv=(s.inv||[]).slice(0,28).map(v=>ITEMS[v]?v:null);while(S.inv.length<28)S.inv.push(null);S.bank=s.bank||{}}
  if((s&&s.mapv||1)<2)S.pos=SPAWN.slice();S.mapv=2;let [i,j]=S.pos||SPAWN;if(!inb(i,j)||blk[ix(i,j)]){[i,j]=SPAWN}P.i=i;P.j=j;P.x=i+.5;P.z=j+.5;ct.set(P.x,gy(P.x,P.z)+.8,P.z);
  renderInv();renderSet();layout();
+ if(S.travel){const tr=S.travel;if((Date.now()-tr.t0)/1000*TRAVEL_SPD>=tr.path.length-1)setTimeout(()=>travelArrived(tr,true),300);else{chat(`You are on the road to ${DEST[tr.to].n}.`,'g');showTravelBar()}}
  if(fresh){chat('Welcome to Ashvale.','g');chat('Tap to walk. Tap a tree, rock or fishing spot to train. Hold for more options.');chat('Drag to turn the camera, pinch to zoom. Talk to Old Fennick for tips.','n');setTimeout(()=>say(guide.mesh,'Over here, traveller!',4),900)}
  else chat('Welcome back to Ashvale.','g');
  $('load').remove();requestAnimationFrame(t=>{last=t;frame(t)})}

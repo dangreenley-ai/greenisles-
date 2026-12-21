@@ -23,7 +23,13 @@ function goals(o){return [[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[o.i+a,o.j+b])
 const now=()=>performance.now()/1000;
 const L=k=>lvl(S.xp[k]);
 function invCount(){return S.inv.filter(Boolean).length}
-function addItem(id){const k=S.inv.indexOf(null);if(k<0)return false;S.inv[k]=id;dirty();return true}
+// stackable items (arrows, feathers, shafts...) share one slot, with the count in S.qty
+const isStack=id=>!!(ITEMS[id]&&ITEMS[id].stack);
+function qty(k){return isStack(S.inv[k])?Math.max(1,S.qty[k]||1):1}
+function invN(id){let n=0;S.inv.forEach((v,k)=>{if(v===id)n+=qty(k)});return n}
+function addItem(id,n=1){if(isStack(id)){let k=S.inv.indexOf(id);if(k<0){k=S.inv.indexOf(null);if(k<0)return false;S.inv[k]=id;S.qty[k]=0}S.qty[k]=(S.qty[k]||0)+n;dirty();return true}
+ let got=0;for(;got<n;got++){const k=S.inv.indexOf(null);if(k<0)break;S.inv[k]=id}dirty();return got>0}
+function take(id,n=1){for(let k=0;k<28&&n>0;k++){if(S.inv[k]!==id)continue;if(isStack(id)){const t=Math.min(n,qty(k));S.qty[k]=qty(k)-t;n-=t;if(S.qty[k]<=0)S.inv[k]=null}else{S.inv[k]=null;n--}}}
 function full(){return S.inv.indexOf(null)<0}
 let dirtyF=false;function dirty(){dirtyF=true;renderInv()}
 function chat(t,c){const p=document.createElement('p');p.textContent=t;if(c)p.className=c;const ch=$('chat');ch.appendChild(p);while(ch.children.length>6)ch.removeChild(ch.firstChild)}
@@ -38,6 +44,8 @@ function sfx(k){if(!S.snd||!AC)return;try{
  if(k==='chop')tone('square',160,60,.05,.09);
  else if(k==='mine'){tone('triangle',1500,900,.07,.12);tone('triangle',2100,1400,.03,.08,.02)}
  else if(k==='splash')tone('sine',600,180,.06,.22);
+ else if(k==='whittle')tone('sawtooth',900,500,.02,.12);
+ else if(k==='string')tone('triangle',520,700,.05,.14);
  else if(k==='smith'){tone('square',1800,1700,.05,.06);tone('triangle',2600,2400,.04,.18,.01)}
  else if(k==='fall'){tone('sawtooth',90,40,.09,.45);tone('triangle',180,60,.06,.3,.05)}
  else if(k==='get')tone('triangle',660,990,.05,.12);
@@ -54,6 +62,13 @@ function icon(id){const d=ITEMS[id];if(!d)return'';
  if(d.k==='lob')return `<svg viewBox="0 0 32 32"><ellipse cx="16" cy="18" rx="5" ry="8" fill="${d.c}" stroke="#000" stroke-width="1.3"/><path d="M11 12 6 5l4 1 3 5M21 12l5-7-4 1-3 5M13 26l3 3 3-3" fill="${d.c}" stroke="#000" stroke-width="1.2"/><path d="M12 17h8M12 21h8" stroke="#000" stroke-opacity=".35"/></svg>`;
  if(d.k==='bar')return `<svg viewBox="0 0 32 32"><path d="M4 22 9 12h14l5 10z" fill="${d.c}" stroke="#000" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 12l2 4h10l2-4M11 16 8 22M21 16l3 6" fill="none" stroke="#000" stroke-opacity=".35"/><path d="M11 14h6" stroke="#fff" stroke-opacity=".5"/></svg>`;
  if(d.k==='gear')return gearIcon(d.g,d.c);
+ const S2='stroke="#000" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"';
+ if(d.k==='shaft')return `<svg viewBox="0 0 32 32"><path d="M6 26 26 6M9 27 27 9M5 23 23 5" stroke="${d.c}" stroke-width="2.4" stroke-linecap="round"/><path d="M6 26 26 6M9 27 27 9M5 23 23 5" stroke="#000" stroke-opacity=".35" stroke-width=".8"/></svg>`;
+ if(d.k==='feather')return `<svg viewBox="0 0 32 32"><path d="M7 27C9 15 15 7 26 5c-1 11-8 18-19 22z" fill="${d.c}" ${S2}/><path d="M7 27 22 9" stroke="#8a8070"/></svg>`;
+ if(d.k==='headless'||d.k==='arrows'){const tip=d.k==='arrows'?`<path d="M25 4l3 3-4 1z" fill="${d.c}" ${S2}/>`:'';return `<svg viewBox="0 0 32 32"><path d="M6 26 25 7M9 27 27 10" stroke="#c8a070" stroke-width="2.2" stroke-linecap="round"/><path d="M4 24l4-1-1 4zM7 25l4-1-1 4" fill="#f0ece0" ${S2}/>${tip}${d.k==='arrows'?`<path d="M27 8l3 3-4 1z" fill="${d.c}" ${S2}/>`:''}</svg>`}
+ if(d.k==='tips')return `<svg viewBox="0 0 32 32"><path d="M8 20l5-8 3 9zM16 14l6-8 2 10zM13 26l6-6 2 7z" fill="${d.c}" ${S2}/></svg>`;
+ if(d.k==='string')return `<svg viewBox="0 0 32 32"><ellipse cx="16" cy="16" rx="10" ry="8" fill="none" stroke="#000" stroke-width="3.2"/><ellipse cx="16" cy="16" rx="10" ry="8" fill="none" stroke="${d.c}" stroke-width="1.8"/><path d="M8 20q-3 4-1 8" fill="none" stroke="${d.c}" stroke-width="1.6"/></svg>`;
+ if(d.k==='bow')return `<svg viewBox="0 0 32 32"><path d="M8 4q20 12 0 24" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round"/><path d="M8 4q20 12 0 24" fill="none" stroke="${d.c}" stroke-width="2.4" stroke-linecap="round"/>${d.strung?'<path d="M8 4v24" stroke="#e8e0c8" stroke-width="1.2"/>':''}</svg>`;
  return `<svg viewBox="0 0 32 32"><path d="M4 16C9 9 19 9 24 16 19 23 9 23 4 16ZM24 16l5-5v10z" fill="${d.c}" stroke="#000" stroke-width="1.4" stroke-linejoin="round"/><circle cx="9" cy="15" r="1.4" fill="#000"/><path d="M14 12q2 4 0 8" fill="none" stroke="#000" stroke-opacity=".3"/></svg>`}
 function gearIcon(g,c){const W='stroke="#000" stroke-width="1.3" stroke-linejoin="round"',H='#6a4520';
  if(g==='dagger')return `<svg viewBox="0 0 32 32"><path d="M17 4l3 3-9 13-2-2z" fill="${c}" ${W}/><path d="M7 17l8 8" stroke="#000" stroke-width="3"/><path d="M6 24l3 3" stroke="${H}" stroke-width="3" stroke-linecap="round"/></svg>`;
@@ -63,6 +78,7 @@ function gearIcon(g,c){const W='stroke="#000" stroke-width="1.3" stroke-linejoin
  if(g==='shield')return `<svg viewBox="0 0 32 32"><path d="M6 6h20v12q0 7-10 11Q6 25 6 18z" fill="${c}" ${W}/><path d="M16 7v21M7 14h18" stroke="#000" stroke-opacity=".3"/></svg>`;
  return `<svg viewBox="0 0 32 32"><path d="M10 4l6 3 6-3 6 5-3 4v15H7V13L4 9z" fill="${c}" ${W}/><path d="M16 7v21M10 16h12" stroke="#000" stroke-opacity=".3"/></svg>`}
 const SKI={
+ fletch:'<svg viewBox="0 0 32 32"><path d="M8 4q20 12 0 24" fill="none" stroke="#000" stroke-width="4"/><path d="M8 4q20 12 0 24" fill="none" stroke="#b08850" stroke-width="2.4"/><path d="M8 4v24" stroke="#e8e0c8"/><path d="M4 16h22" stroke="#6a4520" stroke-width="2"/><path d="M26 13l4 3-4 3z" fill="#9a9aa2" stroke="#000"/></svg>',
  smith:'<svg viewBox="0 0 32 32"><path d="M4 14h20q0 5-6 6v4h4v3H8v-3h4v-4q-6-1-8-6z" fill="#55575b" stroke="#000"/><path d="M24 14h5q-1 3-5 3" fill="#55575b" stroke="#000"/><path d="M20 3l6 6" stroke="#6a4520" stroke-width="2.4" stroke-linecap="round"/><rect x="13" y="2" width="9" height="5" rx="1" transform="rotate(45 17 4)" fill="#8a8a92" stroke="#000"/></svg>',
  wc:'<svg viewBox="0 0 32 32"><path d="M9 28 21 8" stroke="#6a4520" stroke-width="3" stroke-linecap="round"/><path d="M17 6c4-2 9 0 10 4l-7 3z" fill="#b0b0b8" stroke="#000"/></svg>',
  fm:'<svg viewBox="0 0 32 32"><path d="M16 4c2 6 9 9 7 17a7 7 0 0 1-14 0c0-5 4-6 4-11 2 2 2 4 3 5 1-4 0-7 0-11z" fill="#ff7a1a" stroke="#000"/><path d="M16 16c1 3 4 4 3 8a3 3 0 0 1-6 0c0-2 2-3 3-8z" fill="#ffd23a"/></svg>',
@@ -75,9 +91,9 @@ let mode=null,wmode=1,smode=1;
 function renderInv(){
  const t=S.tools,bt=[`<b>${TIER[t.axe]} axe</b>`,`<b>${TIER[t.pick]} pickaxe</b>`,'<b>Net</b>','<b>Tinderbox</b>'];if(t.rod)bt.push('<b>Fly rod</b>');if(t.pot)bt.push('<b>Lobster pot</b>');
  $('belt').innerHTML='Tool belt: '+bt.join(' · ');
- $('inv').innerHTML=S.inv.map((id,k)=>`<button class="slot" data-s="${k}" aria-label="${id?esc(ITEMS[id].n):'Empty slot'}">${id?icon(id):''}</button>`).join('');
+ $('inv').innerHTML=S.inv.map((id,k)=>`<button class="slot" data-s="${k}" aria-label="${id?esc(ITEMS[id].n):'Empty slot'}">${id?icon(id):''}${id&&isStack(id)?`<span class="cnt">${qty(k)}</span>`:''}</button>`).join('');
  $('cn').textContent=S.coins.toLocaleString();
- if(mode==='bank')renderBank();if(mode==='shop')renderShop();if(mode==='smelt')renderSmelt();if(mode==='smith')renderSmith()}
+ if(mode==='bank')renderBank();if(mode==='shop')renderShop();if(mode==='fshop')renderFShop();if(mode==='fletch')renderFletch();if(mode==='travel')renderTravel();if(mode==='smelt')renderSmelt();if(mode==='smith')renderSmith()}
 function renderSkills(){let tot=0,txp=0;
  $('skl').innerHTML=SK.map(([k,n])=>{const x=S.xp[k],l=lvl(x);tot+=l;txp+=x;const a=XPT[l],b=XPT[l+1]||x,pc=l>=99?100:Math.floor((x-a)/(b-a)*100);
   return `<div class="sk">${SKI[k]}<span>${n}</span><span class="lv">${l}</span><div class="bar"><i style="width:${pc}%"></i></div><small>${Math.floor(x).toLocaleString()} xp${l<99?' · '+(b-Math.floor(x)).toLocaleString()+' to go':''}</small></div>`}).join('');
@@ -93,10 +109,10 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dat
 document.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{S.rate=+b.dataset.rate;dirtyF=true;renderSet();chat('XP rate set to ×'+S.rate+'.','g')});
 $('snd').onclick=()=>{S.snd=!S.snd;dirtyF=true;renderSet()};
 $('dn').onclick=()=>{S.dn=!S.dn;dirtyF=true;renderSet()};
-let rstArm=0;$('rst').onclick=()=>{if(now()-rstArm<4){try{localStorage.removeItem(KEY)}catch(e){}Object.assign(S,JSON.parse(DEF));S.inv=Array(28).fill(null);P.path=[];cancelAction();P.i=SPAWN[0];P.j=SPAWN[1];P.x=P.i+.5;P.z=P.j+.5;dirty();renderSkills();renderSet();chat('Progress reset. Welcome back to Ashvale.','g');$('rst').textContent='Reset progress';rstArm=0}else{rstArm=now();$('rst').textContent='Tap again to confirm'}};
+let rstArm=0;$('rst').onclick=()=>{if(now()-rstArm<4){try{localStorage.removeItem(KEY)}catch(e){}Object.assign(S,JSON.parse(DEF));S.inv=Array(28).fill(null);S.qty=Array(28).fill(0);P.path=[];cancelAction();P.i=SPAWN[0];P.j=SPAWN[1];P.x=P.i+.5;P.z=P.j+.5;dirty();renderSkills();renderSet();chat('Progress reset. Welcome back to Ashvale.','g');$('rst').textContent='Reset progress';rstArm=0}else{rstArm=now();$('rst').textContent='Tap again to confirm'}};
 
 /* modal */
-const MODAL_OF={bank:'bank',shop:'shop',furnace:'smelt',anvil:'smith'};
+const MODAL_OF={bank:'bank',shop:'shop',furnace:'smelt',anvil:'smith',fshop:'fshop',sign:'travel'};let modalO=null;
 function openModal(m){mode=m;$('modal').hidden=false;$('panel').hidden=false;tab='inv';showTab('inv');$('panel').hidden=false;renderInv();layout()}
 function closeModal(){if(!mode)return;mode=null;$('modal').hidden=true}
 $('mx').onclick=closeModal;
@@ -105,9 +121,9 @@ function renderBank(){$('mt').textContent='Bank of Ashvale';
  $('mb').innerHTML=`<div class="row"><button class="btn" id="dep">Deposit pack</button><span style="flex:0 0 auto;font-size:13px;color:var(--dim)">Withdraw</span>${[1,5,'All'].map(v=>`<button class="btn${wmode===v?' on':''}" data-w="${v}">${v}</button>`).join('')}</div>
  <p class="note">Tap an item in your pack to deposit all of that kind.</p>
  <div class="bank">${ids.length?ids.map(k=>`<button class="slot" data-b="${k}" aria-label="${esc(ITEMS[k].n)}">${icon(k)}<span class="cnt">${S.bank[k]>=1e5?Math.floor(S.bank[k]/1e3)+'K':S.bank[k]}</span></button>`).join(''):'<p class="note">Your bank is empty.</p>'}</div>`;
- $('dep').onclick=()=>{let n=0;S.inv.forEach((id,k)=>{if(id){S.bank[id]=(S.bank[id]||0)+1;S.inv[k]=null;n++}});if(n)sfx('get');dirty()};
+ $('dep').onclick=()=>{let n=0;S.inv.forEach((id,k)=>{if(id){S.bank[id]=(S.bank[id]||0)+qty(k);S.inv[k]=null;n++}});if(n)sfx('get');dirty()};
  $('mb').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{wmode=b.dataset.w==='All'?'All':+b.dataset.w;renderBank()});
- $('mb').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const id=b.dataset.b;let n=wmode==='All'?1e9:wmode,c=0;while(n-->0&&S.bank[id]>0&&!full()){S.inv[S.inv.indexOf(null)]=id;S.bank[id]--;c++}if(!S.bank[id])delete S.bank[id];if(!c&&full())chat("You don't have enough inventory space.",'r');dirty()})}
+ $('mb').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const id=b.dataset.b;let n=wmode==='All'?1e9:wmode,c=0;if(isStack(id)){const m=Math.min(n,S.bank[id]);if(addItem(id,m)){S.bank[id]-=m;c=m}}else while(n-->0&&S.bank[id]>0&&!full()){S.inv[S.inv.indexOf(null)]=id;S.bank[id]--;c++}if(!S.bank[id])delete S.bank[id];if(!c&&full())chat("You don't have enough inventory space.",'r');dirty()})}
 function renderShop(){$('mt').textContent="Mara's tool stall";const t=S.tools,rows=[];
  const up=(key,name,skill)=>{const n=t[key]+1;if(n>=TIER.length)return rows.push({k:key,nm:`${TIER[t[key]]} ${name}`,sub:'You own the best there is.',dis:true,lbl:'Owned'});rows.push({k:key,nm:`${TIER[n]} ${name}`,sub:`Needs ${SKN[skill]} ${TLV[n]}. ${key==='axe'?'Chops faster.':'Mines faster.'}`,pr:TPR[n],dis:L(skill)<TLV[n]||S.coins<TPR[n],tier:n})};
  up('axe','axe','wc');up('pick','pickaxe','mine');
@@ -124,7 +140,7 @@ function renderShop(){$('mt').textContent="Mara's tool stall";const t=S.tools,ro
 
 /* smithing */
 let qmode=1,smMetal=null;
-const cnt=id=>S.inv.filter(v=>v===id).length;
+const cnt=invN;
 const canSmelt=id=>Math.min(...Object.entries(BARS[id].ores).map(([o,n])=>Math.floor(cnt(o)/n)));
 function qtyRow(){return `<div class="row"><span style="flex:0 0 auto;font-size:13px;color:var(--dim)">Make</span>${[1,5,'All'].map(v=>`<button class="btn${qmode===v?' on':''}" data-q="${v}">${v}</button>`).join('')}</div>`}
 function bindQty(re){$('mb').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{qmode=b.dataset.q==='All'?'All':+b.dataset.q;re()})}
@@ -148,12 +164,62 @@ function wield(k){const id=S.inv[k],g=SMITH[id],key=g.g==='axe'?'axe':'pick',sk=
  if(L(sk)<TLV[g.tier])return chat(`You need ${SKN[sk]} level ${TLV[g.tier]} to use the ${nm}.`,'r');
  S.tools[key]=g.tier;S.inv[k]=null;sfx('get');chat(`You hang the ${nm} on your tool belt.`,'g');dirty()}
 
+/* fletching */
+const FLETCHIN={};FLETCH.forEach(r=>Object.keys(r.need).forEach(id=>FLETCHIN[id]=1));
+let fletchPick=null;
+const canMake=r=>Math.min(...Object.entries(r.need).map(([id,n])=>Math.floor(invN(id)/n)));
+function renderFletch(){$('mt').textContent='Fletching';const l=L('fletch');
+ const rows=FLETCH.filter(r=>!fletchPick||r.need[fletchPick]).map(r=>{const n=canMake(r),need=Object.entries(r.need).map(([id,q])=>(q>1?q+' × ':'')+ITEMS[id].n.toLowerCase()).join(' + ');
+  return `<div class="it">${icon(r.id)}<div>${esc(ITEMS[r.id].n)}${r.out>1?' × '+r.out:''}<small>${esc(need)} · Fletching ${r.lvl}${n?` · you have enough for ${r.batch?Math.min(n,99999):n}`:''}</small></div><button class="btn" data-fl="${r.id}" ${l<r.lvl||!n?'disabled':''}>Make</button></div>`}).join('');
+ $('mb').innerHTML=(r=>r)(qtyRow())+`<p class="note">${fletchPick?'Showing what you can make with '+esc(ITEMS[fletchPick].n.toLowerCase())+'. <button class="btn" id="flall">Show all</button>':'Everything your knife can make.'}</p><div class="shop">${rows||'<p class="note">Nothing to make from that.</p>'}</div>`;
+ bindQty(renderFletch);if($('flall'))$('flall').onclick=()=>{fletchPick=null;renderFletch()};
+ $('mb').querySelectorAll('[data-fl]').forEach(b=>b.onclick=()=>{const r=FLETCH.find(q=>q.id===b.dataset.fl);closeModal();
+  P.action={k:'fletch',r,left:qmode==='All'?999:qmode,n:0};P.anim='fletch';setTool('knife');setAct(`Fletch <b>${esc(ITEMS[r.id].n)}</b>`);chat(r.string?'You start stringing.':r.batch?'You start putting arrows together.':'You start carving.')})}
+function doFletch(a){const r=a.r;if(L('fletch')<r.lvl||canMake(r)<1)return stop(a.made?null:'You have run out of materials.');
+ const units=r.batch?Math.min(r.batch,canMake(r)):1;for(const [id,q] of Object.entries(r.need))take(id,q*units);
+ addItem(r.id,r.out*units);addXp('fletch',r.xp*units);a.made=1;sfx(r.string?'string':'whittle');
+ chat(r.batch?`You make ${units} ${ITEMS[r.id].n.toLowerCase()}.`:r.out>1?`You carve the logs into ${r.out} arrow shafts.`:r.string?`You string the ${ITEMS[r.id].n.toLowerCase()}.`:`You carve ${/^[aeiou]/i.test(ITEMS[r.id].n)?'an':'a'} ${ITEMS[r.id].n.toLowerCase()}.`);
+ if(--a.left<=0||canMake(r)<1)stop()}
+
+/* Wren's fletching stall in Saltmere */
+const WREN_SELLS=[['feather',3,[15,100]],['bowstring',12,[1,10]]];
+function renderFShop(){$('mt').textContent="Wren's fletching stall";
+ $('mb').innerHTML=`<div class="row"><span style="flex:0 0 auto;font-size:13px;color:var(--dim)">Sell</span>${[1,'All'].map(v=>`<button class="btn${smode===v?' on':''}" data-sm="${v}">${v}</button>`).join('')}<span style="flex:1 1 auto;font-size:13px">Tap pack items to sell them.</span></div>
+ <div class="shop">${WREN_SELLS.map(([id,p,qs])=>`<div class="it">${icon(id)}<div>${esc(ITEMS[id].n)}<small>${p} gp each</small></div>${qs.map(q=>`<button class="btn" data-wb="${id}:${q}" ${S.coins<p*q?'disabled':''}><span class="p">${q} · ${(p*q).toLocaleString()} gp</span></button>`).join('')}</div>`).join('')}</div>`;
+ $('mb').querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{smode=b.dataset.sm==='All'?'All':1;renderFShop()});
+ $('mb').querySelectorAll('[data-wb]').forEach(b=>b.onclick=()=>{const [id,q]=b.dataset.wb.split(':'),n=+q,p=WREN_SELLS.find(w=>w[0]===id)[1];if(S.coins<p*n)return;
+  if(!isStack(id)&&S.inv.filter(v=>!v).length<n)return chat("You don't have enough space in your pack.",'r');
+  if(!addItem(id,n))return chat("You don't have enough space in your pack.",'r');S.coins-=p*n;sfx('coin');chat(`You buy ${n} ${ITEMS[id].n.toLowerCase()}.`,'g');dirty()})}
+
+/* auto-travel between signposts: walks the road at a stroll, and keeps going (by the clock) while the game is closed */
+const TRAVEL_SPD=1.4;   // tiles per second, an unhurried walk
+const DEST={ashvale:{n:'Ashvale',t:[33,46]},inn:{n:'Ferrow Inn',t:[INN.sign[0],INN.sign[1]+1]},saltmere:{n:'Saltmere',t:[SALT.sign[0],SALT.sign[1]+1]}};
+const mmss=s=>{s=Math.max(0,Math.round(s));const m=Math.floor(s/60);return m?`${m} min ${s%60?String(s%60).padStart(2,'0')+' s':''}`.trim():`${s} s`};
+function renderTravel(){$('mt').textContent='Travel';const {dist}=bfs(P.i,P.j),here=modalO&&modalO.dest;
+ const rows=Object.entries(DEST).filter(([k])=>k!==here).map(([k,d])=>{const g=dist[ix(d.t[0],d.t[1])];return `<div class="it"><svg viewBox="0 0 32 32"><path d="M15 3v26" stroke="#6a4520" stroke-width="3"/><path d="M15 6h11l3 3-3 3H15zM15 15H6l-3 3 3 3h9" fill="#9a7448" stroke="#000"/></svg><div>${d.n}<small>${g>=0?`About ${mmss(g/TRAVEL_SPD)} on foot · ${regionsBetween(P.j,d.t[1])}`:"Can't get there from here."}</small></div><button class="btn" data-go="${k}" ${g<0?'disabled':''}>Go</button></div>`}).join('');
+ $('mb').innerHTML=`<p class="note">You'll walk the road on your own. It keeps going while the game is closed, and you'll find yourself there when you come back. Tap anywhere to stop.</p><div class="shop">${rows}</div>`;
+ $('mb').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>startTravel(b.dataset.go))}
+function regionsBetween(a,b){const lo=Math.min(a,b),hi=Math.max(a,b),out=[];for(const [j,n] of REGIONS)if(j>lo&&j<hi)out.push(n);return out.length?'via '+out.join(', '):'nearby'}
+function startTravel(k){const d=DEST[k],{prev}=bfs(P.i,P.j),path=trace(prev,ix(d.t[0],d.t[1]));closeModal();cancelAction();P.path=[];
+ if(!path.length)return;S.travel={to:k,path:[ix(P.i,P.j),...path],t0:Date.now()};chat(`You set off for ${d.n}. About ${mmss(path.length/TRAVEL_SPD)} on foot.`,'g');
+ try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})}catch(e){}
+ showTravelBar();dirty()}
+function stopTravel(msg){if(!S.travel)return;S.travel=null;showTravelBar();if(msg)chat(msg);dirty()}
+function travelArrived(tr,away){const d=DEST[tr.to];S.travel=null;showTravelBar();const [i,j]=d.t;P.i=i;P.j=j;P.x=i+.5;P.z=j+.5;P.path=[];
+ chat(away?`While you were away, you arrived in ${d.n}.`:`You arrive in ${d.n}.`,'g');sfx('coin');dirtyF=true;save&&save();
+ try{if(document.hidden&&'Notification' in window&&Notification.permission==='granted')new Notification('Ashvale',{body:`You have arrived in ${d.n}.`})}catch(e){}
+ try{navigator.vibrate&&navigator.vibrate(150)}catch(e){}}
+function showTravelBar(){const b=$('trv');if(!b)return;b.hidden=!S.travel;if(S.travel){const tr=S.travel,left=(tr.path.length-1)/TRAVEL_SPD-(Date.now()-tr.t0)/1000;$('trvt').textContent=`Travelling to ${DEST[tr.to].n} · ${mmss(left)} left`}}
+$('trvx')&&($('trvx').onclick=()=>stopTravel('You stop travelling.'));
+// if the page is hidden the frame loop sleeps, so check arrivals on a timer too
+setInterval(()=>{const tr=S.travel;if(tr&&(Date.now()-tr.t0)/1000*TRAVEL_SPD>=tr.path.length-1&&document.hidden)travelArrived(tr,false)},5000);
+
 /* inventory interaction */
 function slotTap(k){const id=S.inv[k];if(!id)return;
- if(mode==='bank'){let n=0;S.inv.forEach((v,q)=>{if(v===id){S.bank[id]=(S.bank[id]||0)+1;S.inv[q]=null;n++}});sfx('get');dirty();return}
- if(mode==='shop'){const v=ITEMS[id].v;let n=0;S.inv.forEach((x,q)=>{if(x===id&&(smode==='All'||n<1)){S.inv[q]=null;n++}});S.coins+=v*n;sfx('coin');chat(n>1?`You sell ${n} × ${ITEMS[id].n} for ${v*n} coins.`:`You sell ${ITEMS[id].n} for ${v} coin${v===1?'':'s'}.`,'g');dirty();return}
+ if(mode==='bank'){let n=0;S.inv.forEach((v,q)=>{if(v===id){S.bank[id]=(S.bank[id]||0)+qty(q);S.inv[q]=null;n++}});sfx('get');dirty();return}
+ if(mode==='shop'||mode==='fshop'){const v=ITEMS[id].v;let n=0;if(isStack(id)){n=smode==='All'?qty(k):1;take(id,n)}else S.inv.forEach((x,q)=>{if(x===id&&(smode==='All'||n<1)){S.inv[q]=null;n++}});S.coins+=v*n;sfx('coin');chat(n>1?`You sell ${n} × ${ITEMS[id].n} for ${v*n} coins.`:`You sell ${ITEMS[id].n} for ${v} coin${v===1?'':'s'}.`,'g');dirty();return}
  const op=itemOps(id)[0];itemDo(k,op)}
-function itemOps(id){const d=ITEMS[id];if(d.k==='gear'&&(d.g==='axe'||d.g==='pickaxe'))return['Wield','Drop','Examine'];if(BARS[id])return['Smith','Drop','Drop all','Examine'];if(ORE_BAR[id])return['Smelt','Drop','Drop all','Examine'];if(FMK[id])return['Light','Drop','Drop all','Examine'];if(COOK[id])return['Cook','Drop','Drop all','Examine'];if(d.k==='fish'||d.k==='lob'){if(id==='burnt_fish')return['Drop','Drop all','Examine'];return['Eat','Drop','Drop all','Examine']}return['Drop','Drop all','Examine']}
+function itemOps(id){const d=ITEMS[id];if(FLETCHIN[id]&&!FMK[id])return['Fletch','Drop','Drop all','Examine'];if(FMK[id])return['Light','Fletch','Drop','Drop all','Examine'];if(d.k==='gear'&&(d.g==='axe'||d.g==='pickaxe'))return['Wield','Drop','Examine'];if(BARS[id])return['Smith','Drop','Drop all','Examine'];if(ORE_BAR[id])return['Smelt','Drop','Drop all','Examine'];if(FMK[id])return['Light','Drop','Drop all','Examine'];if(COOK[id])return['Cook','Drop','Drop all','Examine'];if(d.k==='fish'||d.k==='lob'){if(id==='burnt_fish')return['Drop','Drop all','Examine'];return['Eat','Drop','Drop all','Examine']}return['Drop','Drop all','Examine']}
 function itemDo(k,op){const id=S.inv[k];if(!id)return;const d=ITEMS[id];
  if(op==='Examine'){chat(d.x+(mode==='shop'?` Mara pays ${d.v} gp.`:''));return}
  if(op==='Drop'){S.inv[k]=null;dirty();return}
@@ -162,6 +228,7 @@ function itemDo(k,op){const id=S.inv[k];if(!id)return;const d=ITEMS[id];
  if(op==='Light')return lightLog(k);
  if(op==='Cook')return cookNearest();
  if(op==='Wield')return wield(k);
+ if(op==='Fletch'){modalO=null;fletchPick=id;return openModal('fletch')}
  if(op==='Smith')return interact(anvilO,'Smith');
  if(op==='Smelt')return interact(furnaceO,'Smelt')}
 const ORE_BAR={copper_ore:1,tin_ore:1,iron_ore:1,coal:1};
@@ -201,15 +268,16 @@ function addXp(k,base){const a=base*S.rate,old=L(k);S.xp[k]=Math.min(2e8,S.xp[k]
 function options(o){switch(o.kind){
  case 'tree':return[o.fallen?'Chop up':'Chop down','Examine'];case 'rock':return['Mine','Prospect','Examine'];case 'spot':return[SPOTS[o.type].opt,'Examine'];
  case 'range':case 'fire':return['Cook','Examine'];case 'bank':return['Bank','Examine'];case 'shop':return['Trade','Examine'];
- case 'guide':return['Talk-to','Examine'];case 'furnace':return['Smelt','Examine'];case 'anvil':return['Smith','Examine'];default:return['Examine']}}
+ case 'guide':return['Talk-to','Examine'];case 'furnace':return['Smelt','Examine'];case 'sign':return['Travel','Read'];case 'fshop':return['Trade','Talk-to','Examine'];case 'anvil':return['Smith','Examine'];default:return['Examine']}}
 const EXAM={tree:'A commonly found tree.',oak:'A sturdy old oak.',willow:'Its branches trail in the water.',copper:'A rock with copper in it.',tin:'A rock with tin in it.',iron:'A rock with iron in it.',coal:'A rock with coal in it.',net:'Small fish are jumping here.',lure:'Trout are rising to the surface.',cage:'Deep water. Lobsters live here.'};
-function examine(o){let t;if(o.kind==='tree'||o.kind==='rock'||o.kind==='spot')t=EXAM[o.type];else if(o.kind==='range')t='A hot iron range. Burns less food than a fire.';else if(o.kind==='furnace')t='Hot enough to melt ore into bars.';else if(o.kind==='anvil')t='A heavy anvil. Hammer bars into tools here.';else if(o.kind==='fire')t='Toasty.';else if(o.kind==='bank')t='Your belongings are safe in here.';else if(o.kind==='shop')t='Mara sells tools and buys whatever you gather.';else if(o.kind==='guide')t='He has lived in Ashvale longer than anyone.';else if(o.kind==='chicken'){t='Yep. Definitely a chicken.';say(o.g,'Bwaak!',2)}else t=o.x||'Nothing interesting.';
+function examine(o){let t;if(o.kind==='tree'||o.kind==='rock'||o.kind==='spot')t=EXAM[o.type];else if(o.kind==='range')t='A hot iron range. Burns less food than a fire.';else if(o.kind==='furnace')t='Hot enough to melt ore into bars.';else if(o.kind==='sign'||o.kind==='decor')t=o.x;else if(o.kind==='fshop')t='Wren sells feathers and bowstrings, and buys bows and arrows.';else if(o.kind==='anvil')t='A heavy anvil. Hammer bars into tools here.';else if(o.kind==='fire')t='Toasty.';else if(o.kind==='bank')t='Your belongings are safe in here.';else if(o.kind==='shop')t='Mara sells tools and buys whatever you gather.';else if(o.kind==='guide')t='He has lived in Ashvale longer than anyone.';else if(o.kind==='chicken'){t='Yep. Definitely a chicken.';say(o.g,'Bwaak!',2)}else t=o.x||'Nothing interesting.';
  if(o.kind==='rock'&&o.dep)t='There is no ore left in this rock right now.';if(o.kind==='tree'&&o.dep)t='A stump. It will grow back.';else if(o.kind==='tree'&&o.fallen)t='A felled tree, ready to be chopped into logs.';chat(t)}
 function cancelAction(){P.action=null;P.pending=null;P.anim='idle';setTool(null);setAct('')}
-function walkTo(i,j){closeModal();cancelAction();const {dist,prev}=bfs(P.i,P.j);let g=ix(i,j);
+function walkTo(i,j){closeModal();cancelAction();stopTravel('You stop travelling.');const {dist,prev}=bfs(P.i,P.j);let g=ix(i,j);
  if(!inb(i,j)||dist[g]<0){let bd=1e9;g=-1;for(let k=0;k<W*H;k++)if(dist[k]>=0){const d=Math.hypot(k%W-i,((k/W)|0)-j);if(d<bd){bd=d;g=k}}}
  if(g<0)return;P.path=trace(prev,g);if(!P.path.length)P.path=[ix(P.i,P.j)];marker(g%W+.5,((g/W)|0)+.5,false)}
-function interact(o,opt){hideMenu();if(opt==='Examine')return examine(o);if(opt==='Prospect'){chat(o.dep?'There is currently no ore in this rock.':`This rock contains ${ITEMS[ROCKS[o.type].item].n.toLowerCase()}.`);return}
+function interact(o,opt){hideMenu();stopTravel('You stop travelling.');if(opt==='Examine'||opt==='Read')return examine(o);
+ if(opt==='Talk-to'&&o.kind==='fshop'){say(o.keeper.g,['Feathers and bowstrings, right here.','Cut shafts from any log, then add feathers and tips.','Oak and willow make the best bows.','I pay well for a good bow.'][(S.talk++)%4],4);return}if(opt==='Prospect'){chat(o.dep?'There is currently no ore in this rock.':`This rock contains ${ITEMS[ROCKS[o.type].item].n.toLowerCase()}.`);return}
  if(mode&&MODAL_OF[o.kind]!==mode)closeModal();
  P.action=null;P.anim='idle';setTool(null);
  if(o.kind==='tree'&&o.fallen&&!o.dep&&goTrunk(o))return;
@@ -220,7 +288,7 @@ function arrive(){const pd=P.pending;if(!pd)return;P.pending=null;const o=pd.o;i
  if(pd.face!=null){P.face=pd.face;return begin(o,pd.opt)}
  if(!goals(o).includes(ix(P.i,P.j))&&!(Math.abs(o.i-P.i)+Math.abs(o.j-P.j)===1)){chat("I can't reach that!",'r');setAct('');return}
  P.face=Math.atan2(o.i+.5-P.x,o.j+.5-P.z);begin(o,pd.opt)}
-function begin(o,opt){const k=o.kind;
+function begin(o,opt){const k=o.kind;modalO=o;
  if(k==='tree'){const r=TREES[o.type];if(o.dep)return chat('This tree has been cut down.');if(L('wc')<r.lvl){setAct('');return chat(`You need a Woodcutting level of ${r.lvl} to chop this tree.`,'r')}if(full()){setAct('');return chat('Your pack is too full to hold any more logs.','r')}
   chat(o.fallen?'You start chopping up the '+r.n.toLowerCase()+'.':'You swing your axe at the '+r.n.toLowerCase()+'.');P.action={k:'wc',o,n:0};P.anim=o.fallen?'buck':'wc';setTool('axe',S.tools.axe)}
  else if(k==='rock'){const r=ROCKS[o.type];if(o.dep){setAct('');return chat('There is currently no ore available in this rock.')}if(L('mine')<r.lvl){setAct('');return chat(`You need a Mining level of ${r.lvl} to mine this rock.`,'r')}if(full()){setAct('');return chat('Your pack is too full to hold any more ore.','r')}
@@ -229,11 +297,13 @@ function begin(o,opt){const k=o.kind;
   const min=Math.min(...sp.fish.map(f=>f[1]));if(L('fish')<min){setAct('');return chat(`You need a Fishing level of ${min} to fish here.`,'r')}if(full()){setAct('');return chat('Your pack is too full to hold any more fish.','r')}
   chat(o.type==='net'?'You cast out your net…':o.type==='lure'?'You cast out your line…':'You lower the pot into the water…');P.action={k:'fish',o,n:0};P.anim='fish';setTool(o.type==='net'?'net':o.type==='lure'?'rod':'pot');sfx('splash')}
  else if(k==='range'||k==='fire'){if(!S.inv.some(id=>COOK[id])){setAct('');return chat('You have nothing to cook.')}P.action={k:'cook',o,n:0};P.anim='cook';setTool('pan')}
+ else if(k==='fshop'){setAct('');openModal('fshop');say(o.keeper.g,'Straight shafts and true feathers.',3.5)}
+ else if(k==='sign'){setAct('');openModal('travel')}
  else if(k==='furnace'){setAct('');if(!Object.keys(BARS).some(id=>canSmelt(id)>0))return chat('You have no ore to smelt. Copper and tin make bronze.');openModal('smelt')}
  else if(k==='anvil'){setAct('');if(!METALS.some(([m])=>cnt(m+'_bar')))return chat('You have no metal bars to work. Smelt some at the furnace.');smMetal=null;openModal('smith')}
  else if(k==='bank'){setAct('');openModal('bank')}
  else if(k==='shop'){setAct('');openModal('shop');say(shopO.keeper.g,'Best tools this side of the lake.',3.5)}
- else if(k==='guide'){setAct('');const lines=['Welcome to Ashvale, traveller. The woods to the north-west are full of trees for chopping.','The furnace and anvil sit by the west road. Smelt copper and tin into bronze, then hammer out your own tools.','Oaks grow north of the village once you reach Woodcutting 15. Willows line the lake at 30.','The mine is down south. Copper and tin first; iron at 15 and coal at 30.','Fish along the lake shore. Nets work anywhere. Mara sells rods and lobster pots.','Burn your logs for Firemaking, then cook your catch. The range here burns less.','Sell what you gather to Mara and buy better tools. The bank chest is just north of here.'];
+ else if(k==='guide'){setAct('');const lines=['Welcome to Ashvale, traveller. The woods to the north-west are full of trees for chopping.','The road south runs through Southwood, over the Ferrow and past the inn to Saltmere by the sea. The signpost below the plaza will walk you there.','Wren in Saltmere sells feathers and bowstrings. Carve shafts and bows from logs with your knife.','The furnace and anvil sit by the west road. Smelt copper and tin into bronze, then hammer out your own tools.','Oaks grow north of the village once you reach Woodcutting 15. Willows line the lake at 30.','The mine is down south. Copper and tin first; iron at 15 and coal at 30.','Fish along the lake shore. Nets work anywhere. Mara sells rods and lobster pots.','Burn your logs for Firemaking, then cook your catch. The range here burns less.','Sell what you gather to Mara and buy better tools. The bank chest is just north of here.'];
   const t=lines[S.talk%lines.length];S.talk++;dirtyF=true;say(guide.mesh,t,5);chat('Old Fennick: '+t,'n')}}
 function lightLog(k){const id=S.inv[k];const [req]=FMK[id];closeModal();
  if(L('fm')<req)return chat(`You need a Firemaking level of ${req} to light ${ITEMS[id].n.toLowerCase()}.`,'r');
@@ -264,12 +334,13 @@ function tick(){const t=now();
   o.dep=true;o.resp=t+r.resp;o.setDep(true);stop();if(full())chat('Your pack is now full.','r')}
  else if(a.k==='fish'){const sp=SPOTS[a.o.type];if(a.n%5)return;const l=L('fish');
   for(const [id,req,xp,lo,hi] of sp.fish){if(l>=req&&roll(lo,hi,l)){if(!addItem(id))return stop('Your pack is too full to hold any more fish.','r');chat(`You catch ${id==='raw_lobster'?'a lobster':id==='raw_shrimps'?'some shrimps':id==='raw_anchovies'?'some anchovies':'a '+ITEMS[id].n.toLowerCase().replace('raw ','')}.`);addXp('fish',xp);sfx('splash');if(full())stop('Your pack is too full to hold any more fish.','r');break}}}
+ else if(a.k==='fletch'){if(a.n%3)return;doFletch(a)}
  else if(a.k==='smelt'){if(a.n%3===1)sfx('fire');if(a.n%3)return;const b=BARS[a.id];if(L('smith')<b.lvl||canSmelt(a.id)<1)return stop('You have run out of ore.');
   for(const [o,q] of Object.entries(b.ores))for(let r=0;r<q;r++)S.inv[S.inv.indexOf(o)]=null;
   if(Math.random()<b.ok(L('smith'))){addItem(a.id);addXp('smith',b.xp);chat(`You retrieve a ${ITEMS[a.id].n.toLowerCase()}.`);sfx('get')}else{chat('The ore is too impure and crumbles away.','r');dirty()}
   if(--a.left<=0||canSmelt(a.id)<1)stop()}
  else if(a.k==='smith'){const s=SMITH[a.id];if(a.n%2===0)sfx('smith');if(a.n%4)return;if(cnt(s.bar)<s.bars)return stop(`You need ${s.bars} ${ITEMS[s.bar].n.toLowerCase()}s for that.`);
-  for(let r=0;r<s.bars;r++)S.inv[S.inv.indexOf(s.bar)]=null;addItem(a.id);addXp('smith',s.xp);
+  for(let r=0;r<s.bars;r++)S.inv[S.inv.indexOf(s.bar)]=null;addItem(a.id,s.q);addXp('smith',s.xp);
   chat(`You make ${/^[aeiou]/i.test(ITEMS[a.id].n)?'an':'a'} ${ITEMS[a.id].n.toLowerCase()}.`+((s.g==='axe'||s.g==='pickaxe')&&s.tier>S.tools[s.g==='axe'?'axe':'pick']?' Tap it in your pack to use it.':''),(s.g==='axe'||s.g==='pickaxe')?'g':undefined);
   if(--a.left<=0||cnt(s.bar)<s.bars)stop()}
  else if(a.k==='cook'){const o=a.o;if(!objs.includes(o))return stop('The fire has burned out.','r');if(a.n%4)return;const l=L('cook');
@@ -307,7 +378,7 @@ addEventListener('keydown',e=>{if(e.key==='ArrowLeft')cam.yaw+=.15;if(e.key==='A
 // local minimap: the area around the player, north up, like a compass map
 const mmc=$('mm'),mx=mmc.getContext('2d'),MMS=6,MMR=17,MV=236/(MMR*2);
 const mmBase=document.createElement('canvas');mmBase.width=W*MMS;mmBase.height=H*MMS;
-{const b=mmBase.getContext('2d');const C={[G]:'#5c8c38',[D]:'#a07e50',[SA]:'#d8c48a',[WA]:'#3f7fc0',[ST]:'#8a8274',[FL]:'#b0a898',[ED]:'#2f5a26',[SO]:'#6a4a2c'};
+{const b=mmBase.getContext('2d');const C={[PL]:'#8a6a40',[G]:'#5c8c38',[D]:'#a07e50',[SA]:'#d8c48a',[WA]:'#3f7fc0',[ST]:'#8a8274',[FL]:'#b0a898',[ED]:'#2f5a26',[SO]:'#6a4a2c'};
  for(let j=0;j<H;j++)for(let i=0;i<W;i++){b.fillStyle=C[T[ix(i,j)]];b.fillRect(i*MMS,j*MMS,MMS+.5,MMS+.5)}
  for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(blk[ix(i,j)]&&!objAt[ix(i,j)]&&T[ix(i,j)]!==WA&&T[ix(i,j)]!==ED){b.fillStyle='#d8d0c0';b.fillRect(i*MMS,j*MMS,MMS,MMS)}
  for(const o of objs){const c=o.kind==='tree'?(o.type==='oak'?'#2f4a18':o.type==='willow'?'#7aa040':'#1f5a1c'):o.kind==='rock'?'#4a4640':o.kind==='decor'?'#c8c0b0':null;if(c){b.fillStyle=c;b.beginPath();b.arc((o.i+.5)*MMS,(o.j+.5)*MMS,MMS*.45,0,7);b.fill()}}}

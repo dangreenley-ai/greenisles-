@@ -36,7 +36,17 @@ interact(anvilO,'Smith');await go();await w(100);out.push(['anvil opens',mode===
 $('mb').querySelector('[data-q="1"]').click();$('mb').querySelector('[data-mk="bronze_dagger"]').click();for(let n=0;n<8;n++)tick();
 out.push(['smithing a dagger',S.inv.includes('bronze_dagger')&&S.inv.filter(i=>i==='bronze_bar').length===2]);
 S.xp.wc=1e4;addItem('steel_axe');slotTap(S.inv.indexOf('steel_axe'));out.push(['wielding a smithed axe',S.tools.axe===2&&!S.inv.includes('steel_axe')]);
-interact(objs.find(o=>o.kind==='bank'),'Bank');await go();await w(100);$('dep').click();out.push(['banking',Object.keys(S.bank).length>0&&!S.inv.some(Boolean)]);
+addItem('logs');itemDo(S.inv.indexOf('logs'),'Fletch');out.push(['fletching menu opens',mode==='fletch']);
+$('mb').querySelector('[data-q="1"]').click();$('mb').querySelector('[data-fl="arrow_shaft"]').click();for(let n=0;n<6;n++)tick();
+out.push(['carving arrow shafts',invN('arrow_shaft')===15&&S.xp.fletch>0]);
+addItem('feather',20);itemDo(S.inv.indexOf('feather'),'Fletch');$('mb').querySelector('[data-fl="headless_arrow"]').click();for(let n=0;n<6;n++)tick();
+out.push(['stacking headless arrows',invN('headless_arrow')===15&&invN('feather')===5&&S.inv.filter(v=>v==='headless_arrow').length===1]);
+{const sg=objs.find(o=>o.kind==='sign'&&o.dest==='ashvale');interact(sg,'Travel');await go();await w(100);out.push(['signpost opens travel',mode==='travel']);
+ $('mb').querySelector('[data-go="saltmere"]').click();const ok=!!S.travel&&S.travel.path.length>150;S.travel.t0=Date.now()-1e7;await w(400);
+ out.push(['auto-travel reaches Saltmere',ok&&!S.travel&&P.j>=212&&regionAt(P.j)==='Saltmere']);
+ interact(wrenO,'Trade');await go();await w(100);out.push(["Wren's stall opens",mode==='fshop']);const c0=S.coins;S.coins=500;$('mb').querySelector('[data-wb="bowstring:1"]').click();out.push(['buying a bowstring',S.inv.includes('bowstring')]);
+ const bk=objs.find(o=>o.kind==='bank'&&o.j>200);interact(bk,'Bank');await go();await w(100);out.push(['Saltmere bank stays open',mode==='bank'])}
+interact(objs.find(o=>o.kind==='bank'&&o.j>200),'Bank');await go();await w(100);$('dep').click();out.push(['banking',Object.keys(S.bank).length>0&&!S.inv.some(Boolean)]);
 return out}"""
 
 with sync_playwright() as p:

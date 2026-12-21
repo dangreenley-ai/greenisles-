@@ -16,11 +16,11 @@ const isG=(i,j)=>tt(i,j)===G;
 
 /* ---------- terrain ---------- */
 const terrain=(()=>{const pos=[],col=[],c=new THREE.Color(),r=W+1;
- const FLAT={[D]:[0x7e6440,0x846a45],[SA]:[0xc4b07a,0xbcaa74],[WA]:[0x3a5a3a],[ST]:[0x847e72,0x7a746a],[FL]:[0x9a9284,0x928a7c],[SO]:[0x5e4126,0x664a2c]};
+ const FLAT={[PL]:[0x8a6a40,0x7c5e38,0x846442],[D]:[0x7e6440,0x846a45],[SA]:[0xc4b07a,0xbcaa74],[WA]:[0x3a5a3a],[ST]:[0x847e72,0x7a746a],[FL]:[0x9a9284,0x928a7c],[SO]:[0x5e4126,0x664a2c]};
  // grass colour lives on tile corners so neighbouring tiles blend (Gouraud), with gentle patches
- const gc=new Float32Array((W+1)*(H+1)*3),base=new THREE.Color(0x4c7a2c),edge=new THREE.Color(0x3d6a2b);
+ const gc=new Float32Array((W+1)*(H+1)*3),base=new THREE.Color(0x4c7a2c),edge=new THREE.Color(0x3d6a2b),SWOOD=new THREE.Color(0x3f6a28),HEATH=new THREE.Color(0x6a7238),HEATH2=new THREE.Color(0x6a5c58),SALTG=new THREE.Color(0x5a8236);
  for(let j=0;j<=H;j++)for(let i=0;i<=W;i++){let e=0;for(let b=-1;b<=0;b++)for(let a=-1;a<=0;a++)if(tt(i+a,j+b)===ED)e++;
-  c.copy(e===4?edge:base);const n=Math.sin(i*.37+j*.11)*Math.cos(j*.29-i*.17)*.07+(rd()-.5)*.12;c.multiplyScalar(1+n);
+  c.copy(e===4?edge:j<H0?base:j<104?SWOOD:j>=170&&j<212?(Math.sin(i*.35)*Math.cos(j*.3)>.25?HEATH2:HEATH):j>=212?SALTG:base);const n=Math.sin(i*.37+j*.11)*Math.cos(j*.29-i*.17)*.07+(rd()-.5)*.12;c.multiplyScalar(1+n);
   let sand=0;for(let b=-1;b<=0;b++)for(let a=-1;a<=0;a++)if(tt(i+a,j+b)===SA)sand++;if(sand)c.lerp(new THREE.Color(0xb8a670),.5);
   const k=(j*r+i)*3;gc[k]=c.r;gc[k+1]=c.g;gc[k+2]=c.b}
  const gcol=(i,j)=>{const k=(j*r+i)*3;return [gc[k],gc[k+1],gc[k+2]]};
@@ -35,19 +35,20 @@ const terrain=(()=>{const pos=[],col=[],c=new THREE.Color(),r=W+1;
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();
  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));m.receiveShadow=true;scene.add(m);return m})();
 
-const water=(()=>{const g=new THREE.PlaneGeometry(W,H,40,40);g.rotateX(-Math.PI/2);g.translate(W/2,-.16,H/2);
+const water=(()=>{const g=new THREE.PlaneGeometry(W,H,24,100);g.rotateX(-Math.PI/2);g.translate(W/2,-.16,H/2);
  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0x3f86c0,transparent:true,opacity:.84}));m.receiveShadow=true;scene.add(m);
  m.userData.base=Float32Array.from(g.attributes.position.array);return m})();
 
 // ground beyond the map edge, and far hills that fade into the haze
 {const om=mat(0x3d672b);for(const [x,z,w,d] of [[-60,-60,184,60],[-60,H,184,60],[-60,0,60,H],[W,0,60,H]]){const g=new THREE.PlaneGeometry(w,d);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,om);m.position.set(x+w/2,.5,z+d/2);m.receiveShadow=true;scene.add(m)}
- const hills=[];for(let k=0;k<30;k++){const a=k/30*Math.PI*2+rd()*.2,rr=62+rd()*22;hills.push({x:W/2+Math.cos(a)*rr,y:-1,z:H/2+Math.sin(a)*rr,s:9+rd()*9,sy:4+rd()*6,ry:rd()*6,c:[0x3f6a3a,0x4a7046,0x56785a][k%3]})}
+ const hills=[];for(let k=0;k<60;k++){const side=k%2?1:-1,x=side>0?W+20+rd()*22:-20-rd()*22,z=-30+k/60*(H+60)+rd()*6;hills.push({x,y:-1,z,s:9+rd()*9,sy:4+rd()*6,ry:rd()*6,c:[0x3f6a3a,0x4a7046,0x56785a][k%3]})}
+ for(let k=0;k<6;k++){const a=k/6*Math.PI+rd()*.3;hills.push({x:W/2+Math.cos(a)*60,y:-1,z:-40-Math.sin(a)*20,s:12,sy:6,ry:rd()*6,c:0x4a7046})}
  scatter(blob(0,1),WHITE(),hills,false)}
 
 /* pines on the forest border (instanced, three tiers) */
 {const pts=[];
  for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(T[ix(i,j)]===ED&&rd()<.8)pts.push([i+.5+(rd()-.5)*.5,j+.5+(rd()-.5)*.5,.85+rd()*.7]);
- for(let k=0;k<520;k++){const x=-24+rd()*(W+48),z=-24+rd()*(H+48);if(x>-1&&x<W+1&&z>-1&&z<H+1)continue;pts.push([x,z,1+rd()*1])}
+ for(let k=0;k<520*(H+48)/112;k++){const x=-24+rd()*(W+48),z=-24+rd()*(H+48);if(x>-1&&x<W+1&&z>-1&&z<H+1)continue;pts.push([x,z,1+rd()*1])}
  const tg=part(new THREE.CylinderGeometry(.09,.15,.8,6),0,.4,0);
  const tiers=[[.82,1.2,.95],[.62,1,1.6],[.4,.85,2.2]].map(([r,h,y],n)=>jit(part(new THREE.ConeGeometry(r,h,7),0,y,0),.08));
  const items=pts.map(([x,z,s])=>({x,y:(x>=0&&x<W&&z>=0&&z<H?gy(x,z):.5)-.05,z,s,sy:s*(.9+rd()*.35),ry:rd()*6}));
@@ -128,28 +129,32 @@ for(let j=4;j<=59;j++)for(let i=4;i<=50;i++){const v=i>=19&&i<=46&&j>=22&&j<=47;
  const plan=[...Array(7).fill('copper'),...Array(7).fill('tin'),...Array(7).fill('iron'),...Array(5).fill('coal')];
  const picked=[];for(const [i,j] of c){if(picked.length>=plan.length)break;if(picked.some(([a,b])=>Math.abs(a-i)<=1&&Math.abs(b-j)<=1))continue;if(rnd()<.35)continue;picked.push([i,j])}
  const first=picked.slice(0,14).sort(()=>rnd()-.5);
- [...first,...picked.slice(14)].forEach(([i,j],k)=>{const type=plan[k];const m=makeRock(type);const o=place({kind:'rock',type,n:ROCKS[type].n,mesh:m.g,base:m.base,ore:m.ore,rparts:m.parts,hit:hitbox(.9)},i,j);
-  o.setDep=on=>{if(m.empty){m.ore.visible=!on;m.empty.visible=on}else{m.ore.visible=!on;m.parts.forEach(q=>q.material=on?ROCKD:ROCKM)}}})}
+ [...first,...picked.slice(14)].forEach(([i,j],k)=>addRock(plan[k],i,j))}
+function addRock(type,i,j){const m=makeRock(type);const o=place({kind:'rock',type,n:ROCKS[type].n,mesh:m.g,base:m.base,ore:m.ore,rparts:m.parts,hit:hitbox(.9)},i,j);
+  o.setDep=on=>{if(m.empty){m.ore.visible=!on;m.empty.visible=on}else{m.ore.visible=!on;m.parts.forEach(q=>q.material=on?ROCKD:ROCKM)}};return o}
 
 /* fishing spots on the lake's west shore */
 const spots=[];
 {const cands=[];for(let j=8;j<=56;j++)for(let i=40;i<W;i++)if(T[ix(i,j)]===WA&&tt(i-1,j)===SA)cands.push([i,j]);
  const pickIn=(a,b,n,type)=>{const c=cands.filter(([i,j])=>j>=a&&j<=b);for(let k=0;k<n&&c.length;k++){const [i,j]=c[Math.floor((k+.5)*c.length/n)];
+  addSpot(type,i,j)}};
+ pickIn(12,22,3,'lure');pickIn(26,40,4,'net');pickIn(44,52,3,'cage')}
+function addSpot(type,i,j){{
   const g=new THREE.Group();const ring=mesh(geo('tor',()=>new THREE.TorusGeometry(.34,.035,4,14)),0xe8f6ff);ring.rotation.x=Math.PI/2;ring.castShadow=false;g.add(ring);
   const ring2=mesh(geo('tor2',()=>new THREE.TorusGeometry(.2,.03,4,12)),0xffffff);ring2.rotation.x=Math.PI/2;ring2.castShadow=false;g.add(ring2);
   const bub=[];for(let q=0;q<4;q++){const b=mesh(geo('bub',()=>new THREE.IcosahedronGeometry(.045,0)),0xffffff);b.castShadow=false;b.position.set((rd()-.5)*.45,0,(rd()-.5)*.45);g.add(b);bub.push(b)}
   if(type==='lure'){const f=mesh(geo('fin',()=>fl(new THREE.ConeGeometry(.05,.14,3))),0x7a8a6a);f.position.y=.05;f.castShadow=false;g.add(f);bub.push(f)}
-  const o={kind:'spot',type,n:'Fishing spot',mesh:g,ring,ring2,bub,ph:rd()*6,hit:hitbox(.6)};place(o,i,j);g.position.y=-.14;o.hit.position.y=.1;spots.push(o)}};
- pickIn(12,22,3,'lure');pickIn(26,40,4,'net');pickIn(44,52,3,'cage')}
+  const o={kind:'spot',type,n:'Fishing spot',mesh:g,ring,ring2,bub,ph:rd()*6,hit:hitbox(.6)};place(o,i,j);g.position.y=-.14;o.hit.position.y=.1;spots.push(o);return o}}
 
 /* ---------- village ---------- */
 let guide,shopO;
 const WOOD=0x6a4520,STONE=0x9a9284,THATCH=0xb08a4a;
 function prism(len,w,h,c){return mesh(geo('pr'+len+'_'+w+'_'+h,()=>{const q=new THREE.CylinderGeometry(1,1,len,3,1);q.rotateZ(Math.PI/2);q.rotateX(-Math.PI/2);q.scale(1,h/1.5,w/1.732);return fl(q)}),c)}
 function addAt(m,x,z,dy){m.position.set(x,gy(x,z)+(dy||0),z);scene.add(m);return m}
-const DECO_ASSET={Crate:'crate',Barrel:'barrel',Woodpile:'woodpile',Well:'well','Lamp post':'lamp','Chicken coop':'coop',Scarecrow:'scarecrow',Signpost:'signpost'};
+const DECO_ASSET={'Standing stone':'standing_stone',Bench:'bench','Inn sign':'inn_sign',Boulder:'rock_empty',Crate:'crate',Barrel:'barrel',Woodpile:'woodpile',Well:'well','Lamp post':'lamp','Chicken coop':'coop',Scarecrow:'scarecrow',Signpost:'signpost'};
 function deco(n,x,i,j,m,h){const a=A(DECO_ASSET[n]);if(a)a.rotation.copy(m.rotation);return place({kind:'decor',n,x,mesh:a||m,hit:hitbox(h||1.2)},i,j)}
-function house(i,j,wall,roof,ry){{const a=A('cottage');if(a){a.position.set(i+1.5,gy(i+1.5,j+1.5),j+1.5);a.rotation.y=ry||0;scene.add(a);for(let b=0;b<3;b++)for(let c=0;c<3;c++){const q=objAt[ix(i+c,j+b)];if(q)removeObj(q);blk[ix(i+c,j+b)]=1}return}}
+const CULL=[];  // static scenery hidden when far from the camera (objects are culled too)
+function house(i,j,wall,roof,ry){{const a=A('cottage');if(a){a.position.set(i+1.5,gy(i+1.5,j+1.5),j+1.5);a.rotation.y=ry||0;scene.add(a);CULL.push(a);for(let b=0;b<3;b++)for(let c=0;c<3;c++){const q=objAt[ix(i+c,j+b)];if(q)removeObj(q);blk[ix(i+c,j+b)]=1}return}}
  const g=new THREE.Group();
  const plinth=box(2.06,.2,2.06,0x857f74);plinth.position.y=.1;const wb=box(1.9,1.2,1.9,wall);wb.position.y=.8;g.add(plinth,wb);
  for(const [x,z] of [[-.93,-.93],[.93,-.93],[-.93,.93],[.93,.93]]){const p=box(.1,1.24,.1,0x4e321a);p.position.set(x,.8,z);g.add(p)}
@@ -220,10 +225,65 @@ function fenceRing(i0,j0,i1,j1,gate){const ring=[];for(let i=i0;i<=i1;i++){ring.
  const sc=new THREE.Group();const sp=cyl(.03,.035,1.3,5,WOOD);sp.position.y=.65;const sa=cyl(.025,.025,.9,5,WOOD);sa.rotation.z=Math.PI/2;sa.position.y=1;const ss=cyl(.12,.16,.4,7,0x8a6a3a);ss.position.y=.95;const shd=sph(.11,6,5,0xd8c08a);shd.position.y=1.28;const hat=cone(.18,.18,7,0x6a5a3a);hat.position.y=1.42;const brim=cyl(.22,.22,.02,8,0x6a5a3a);brim.position.y=1.36;sc.add(sp,sa,ss,shd,hat,brim);bake(sc);deco('Scarecrow','The crows do not seem worried.',fa+3,fb+3,sc,1.5);
  // signpost south of the village
  const sgn=new THREE.Group();const spo=cyl(.04,.05,1.4,5,WOOD);spo.position.y=.7;sgn.add(spo);for(const [y,r] of [[1.25,0],[1.05,Math.PI/2],[.85,-.4]]){const pl=box(.5,.12,.03,0x9a7448);pl.position.set(.2,y,0);const pv=new THREE.Group();pv.rotation.y=r;pv.position.y=0;pv.add(pl);sgn.add(pv)}bake(sgn);
- deco('Signpost','West: the mine. East: the lake. North: the woods. South: wild country.',33,45,sgn,1.5);
+ {const o=deco('Signpost','West: the mine. East: the lake. North: the woods. South: the road to Saltmere.',33,45,sgn,1.5);o.kind='sign';o.dest='ashvale'}
  // guide
  const gh=npc('fennick')||human({shirt:0x6a4a8a,legs:0x3a2a4a,hair:0xd8d8d8,skin:0xe0b088,beard:0xe0e0e0,robe:true,hood:0x4a3a6a,staff:true});
  const [gi,gj]=VIL.guide;guide=place({kind:'guide',n:'Old Fennick',mesh:gh.g,hit:hitbox(1.5),h:gh},gi,gj);gh.g.rotation.y=.6}
+
+/* ---------- the road south ---------- */
+// Its own random stream, so nothing here moves Ashvale's trees and rocks.
+const sr=(()=>{let a=9157;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})();
+function prop(name,x,y,z,ry,sc){const a=A(name);if(!a)return null;a.position.set(x,y,z);a.rotation.y=ry||0;if(sc)a.scale.setScalar(sc);scene.add(a);CULL.push(a);return a}
+function sign(dest,i,j,text){const g=A('signpost')||(()=>{const q=new THREE.Group();const p=cyl(.04,.05,1.4,5,WOOD);p.position.y=.7;const b=box(.5,.12,.03,0x9a7448);b.position.set(.2,1.2,0);q.add(p,b);return q})();
+ const o=place({kind:'sign',n:'Signpost',x:text,dest,mesh:g,hit:hitbox(1.5)},i,j);return o}
+function lampAt(i,j,ry){const g=A('lamp')||(()=>{const q=new THREE.Group();const p=cyl(.05,.07,1.7,6,0x3a3a3a);p.position.y=.85;q.add(p);return q})();g.rotation.y=ry||0;return place({kind:'decor',n:'Lamp post',x:'An iron lamp post.',mesh:g,hit:hitbox(1.8)},i,j)}
+function campfire(i,j){return place({kind:'fire',n:'Campfire',mesh:makeFire(),hit:hitbox(.8),until:Infinity},i,j)}
+// Southwood: a travellers' camp in a clearing
+{const fx=ROADX(84)-6;campfire(fx,84);deco('Bench','A log bench by the fire.',fx,82,box(1.2,.4,.4,0x7a5a36));deco('Bench','A log bench by the fire.',fx-2,84,box(1.2,.4,.4,0x7a5a36)).mesh.rotation.y=Math.PI/2}
+// the Ferrow bridge and fishing on the river
+let bridgeX=0;{const bx=ROADX(RIVER(ROADX(113))),rc=RIVER(bx);bridgeX=bx;prop('bridge',bx+1,.3,rc+.5,0);
+ const bank=(i,j)=>T[ix(i,j)]===WA&&(tt(i,j-1)===SA||tt(i,j+1)===SA);
+ for(const [di,type] of [[-9,'lure'],[-5,'net'],[6,'net'],[10,'lure'],[15,'lure']]){const i=bx+di;for(let j=RIVER(i)-1;j<=RIVER(i)+1;j++)if(bank(i,j)&&!objAt[ix(i,j)]){addSpot(type,i,j);break}}}
+// the Old Watch: a ruined tower on the eastern hill, with good rock around it
+{const ti=47,tj=137;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++)blk[ix(ti+a,tj+b)]=1;
+ const r=prop('ruin_tower',ti+.5,gy(ti+.5,tj+.5)-.05,tj+.5,.4);
+ const ruin=place({kind:'decor',n:'The Old Watch',x:'A watchtower from before Ashvale was built. Nobody remembers who kept it.',mesh:new THREE.Group(),hit:hitbox(3)},ti,tj);
+ const cand=[];for(let j=127;j<=142;j++)for(let i=39;i<=54;i++)if(T[ix(i,j)]===ST&&free(i,j)&&Math.hypot(i-ti,j-tj)>2.2)cand.push([i,j]);
+ cand.sort((a,b)=>Math.hypot(a[0]-41,a[1]-133)-Math.hypot(b[0]-41,b[1]-133));
+ const plan=['copper','tin','iron','iron','iron','coal','coal','coal','iron','coal'],got=[];
+ for(const [i,j] of cand){if(got.length>=plan.length)break;if(got.some(([a,b])=>Math.abs(a-i)<=1&&Math.abs(b-j)<=1))continue;got.push([i,j])}
+ got.forEach(([i,j],k)=>addRock(plan[k],i,j))}
+// Ferrow Inn: halfway house with a hearth, lamps and a signpost
+{const {i,j}=INN;house(i,j,0xe0d6bc,0x2e4a6a,Math.PI/2);
+ deco('Inn sign','The Ferrow Inn. Warm beds, warmer stew.',i+3,j+3,box(.1,2,.1,WOOD));campfire(i+4,j+5);
+ deco('Bench','A bench worn smooth by travellers.',i+2,j+5,box(1.2,.4,.4,0x7a5a36));deco('Barrel','Ale, by the smell of it.',i,j+3,cyl(.22,.24,.56,8,0x7a5230));
+ lampAt(i+3,j-1,0);lampAt(i+3,j+6,0);deco('Well','Cold, clear water.',i-1,j+5,cyl(.5,.5,.8,10,0x8a847a),1.6);
+ sign('inn',INN.sign[0],INN.sign[1],'North: Ashvale. South: Saltmere, by the sea.')}
+// Bramble Moor: a ring of standing stones and the odd boulder
+{const cx=16,cz=190;for(let k=0;k<7;k++){const a=k/7*Math.PI*2,i=Math.round(cx+Math.cos(a)*3.2),j=Math.round(cz+Math.sin(a)*3.2);if(free(i,j)){const o=deco('Standing stone','Old stones, set in a ring by someone who knew why.',i,j,box(.5,1.7,.32,0x8a857a),2);o.mesh.rotation.y=a}}
+ for(let k=0;k<14;k++){const i=6+Math.floor(sr()*52),j=172+Math.floor(sr()*38);if(isG(i,j)&&free(i,j)&&Math.abs(i-ROADX(j))>3){const o=deco('Boulder','A big grey boulder.',i,j,ico(.4,0x8a857a),1);o.mesh.rotation.y=sr()*6;o.mesh.scale.setScalar(.8+sr()*.6)}}}
+// Saltmere: bank, Wren's fletching stall, houses, the quay and pier, boats and the lighthouse
+let wrenO;
+{const [bi,bj]=SALT.bank;place({kind:'bank',n:'Bank chest',mesh:A('chest')||box(.8,.5,.55,0x6e4520),hit:hitbox(1)},bi,bj);
+ for(let i=bi-2;i<=bi+2;i++)blk[ix(i,bj-1)]=1;for(const i of [bi-2,bi+2]){for(let j=bj;j<=bj+1;j++)blk[ix(i,j)]=1;blk[ix(i,bj+2)]=1}
+ prop('bank_hall',bi+.5,gy(bi+.5,bj+.5)-.3,bj+.5,0);
+ const [si,sj]=SALT.shop;const st=A('stall')||box(1,.64,.62,0x8a5a2b);
+ wrenO=place({kind:'fshop',n:"Wren's fletching stall",mesh:st,hit:hitbox(1.4)},si,sj);
+ const wr=npc('wren')||human({shirt:0x3e5a3a,legs:0x4a4238,hair:0x2a1c12,skin:0xb98060});wr.g.position.set(si+.5,gy(si+.5,sj-.5),sj-.5);scene.add(wr.g);blk[ix(si,sj-1)]=1;wrenO.keeper=wr;
+ for(const [i,j,ry] of [[19,226,Math.PI/2],[19,231,Math.PI/2],[31,220,0],[24,238,Math.PI],[30,238,Math.PI],[40,226,-Math.PI/2],[40,237,-Math.PI/2],[20,236,Math.PI/2]])house(i,j,0xd8d0c0,0x3a4a5a,ry);
+ for(const [i,j] of [[24,226],[37,226],[24,236],[37,233]])lampAt(i,j,0);
+ deco('Well','Fresh water for the town.',30,230,cyl(.5,.5,.8,10,0x8a847a),1.6);
+ for(const [n,i,j] of [['Crate',44,232],['Barrel',45,235],['Crate',44,236],['Barrel',43,231]])deco(n,n==='Crate'?'Salted fish, packed for the road.':'Rope and tar.',i,j,box(.56,.56,.56,0x8a6a3a));
+ const [p0,pj,p1]=SALT.pier;for(let i=p0+1;i<=p1;i++)for(const j of [pj,pj+1])prop('pier',i+.5,.3,j+.5,j===pj?Math.PI/2:-Math.PI/2);
+ prop('rowboat',51.5,-.12,231.2,.3);prop('rowboat',55.5,-.12,236.6,-.4);prop('rowboat',48.5,-.12,237.2,1.2);
+ const lh=prop('lighthouse',60.5,-.2,252.5,0);const rk=prop('rock_empty',60.5,-.6,252.5,0,4.2);
+ let n=0;for(const [i,j] of [[p1+1,pj],[p1+1,pj+1],[p1-2,pj-1],[p1-5,pj+2],[p1-8,pj-1]]){if(T[ix(i,j)]===WA&&!objAt[ix(i,j)]){addSpot(n<2?'cage':n<4?'lure':'net',i,j);n++}}
+ sign('saltmere',SALT.sign[0],SALT.sign[1],'North: Ferrow Inn and Ashvale.')}
+// trees along the whole way south (willows by the river, oaks on the hills and moor)
+for(let j=64;j<=210;j++)for(let i=3;i<=60;i++){if(!isG(i,j)||!free(i,j)||Math.abs(i+.5-ROADX(j)-1)<2.6||near(i,j,null,1))continue;
+ const riv=Math.abs(j-RIVER(i))<=3,p=j<104?.3:riv?.35:j<152?.07:j<170?.05:.03;if(sr()>=p)continue;
+ addTree(riv?'willow':j<104?(sr()<.12?'oak':'tree'):(sr()<.55?'oak':'tree'),i,j)}
+for(let j=212;j<=256;j++)for(let i=3;i<=60;i++)if(isG(i,j)&&free(i,j)&&!near(i,j,null,2)&&(i<18||j>244)&&sr()<.05)addTree('tree',i,j);
 
 /* ---------- ground detail ---------- */
 {const tuft=merge([0,1,2,3].map(k=>part(new THREE.ConeGeometry(.028,.24,3,1,true),(k-1.5)*.03,.11,(k%2)*.02,(rd()-.5)*.5,k*1.6,(rd()-.5)*.6)));
@@ -265,7 +325,7 @@ const pl=npc('adventurer')||human({shirt:0x2f5a9a,legs:0x5a4a3a,hair:0x5a3a1c,sk
 
 /* held tools: built along +z from the hand */
 const WIRE=new THREE.MeshBasicMaterial({color:0xd8d0b0,wireframe:true});
-const PROP={hammer:'prop_hammer',axe:'prop_axe',pick:'prop_pickaxe',net:'prop_net',rod:'prop_rod',pot:'prop_pot',pan:'prop_pan',tinderbox:'prop_tinderbox'};
+const PROP={knife:'prop_knife',hammer:'prop_hammer',axe:'prop_axe',pick:'prop_pickaxe',net:'prop_net',rod:'prop_rod',pot:'prop_pot',pan:'prop_pan',tinderbox:'prop_tinderbox'};
 function setTool(k,tier){if(P.rig){if(P.prop){P.prop.parent&&P.prop.parent.remove(P.prop);P.prop=null}const pr=k&&A(PROP[k]);if(pr){attachProp(P.rig,pr);P.prop=pr}return}
  const t=P.parts.tool;while(t.children.length)t.remove(t.children[0]);if(!k)return;
  const hc=TCOL[tier||0];

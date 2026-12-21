@@ -15,6 +15,9 @@ Opening `index.html` directly also works. On a phone on the same Wi-Fi, use your
 
 - **Skills:** Woodcutting, Firemaking, Fishing, Cooking, Mining, Smithing (OSRS XP curve, 0.6 s game ticks)
 - **Smithing:** the smithy by the west road. Smelt bars at the furnace (bronze = copper + tin, iron sometimes fails, steel = iron + 2 coal), then hammer them into daggers, axes, pickaxes, swords, shields and platebodies at the anvil (`METALS`, `BARS`, `GEAR` in data.js). A smithed axe or pickaxe goes on your tool belt when you tap it, if it beats what you have.
+- **The road south:** the map runs 264 tiles north to south. Leave Ashvale through the gap in the southern treeline and follow the road through Southwood (a travellers' camp with a campfire), over the Ferrow on a plank bridge (river fishing), past the Old Watch ruin (iron and coal on the hill), Ferrow Inn halfway, and across Bramble Moor (standing stones) to Saltmere, a harbour town with a bank, Wren's fletching stall, a pier with lobster spots, boats and a lighthouse. Area names pop up as you cross into them (`REGIONS` in map.js).
+- **Auto-travel:** tap a signpost (Ashvale's south signpost, Ferrow Inn, Saltmere) and pick a destination. You walk the road at a stroll (about 2.5 minutes end to end), timed by the clock, so it carries on while the game is closed and you arrive when you come back. Tap anywhere to stop. If the browser allows notifications and the page is still open in the background, you get one on arrival.
+- **Fletching:** a knife is always on your belt. Tap logs and choose Fletch: arrow shafts, short and long bows from logs, oak and willow. String bows with bowstrings, add feathers to shafts, then arrowtips (smithed, 15 per bar) for arrows. Feathers and bowstrings come from Wren in Saltmere, who also buys what you make. Arrows, shafts, feathers and tips stack in one pack slot.
 - **Day and night:** a 20-minute day (`js/daynight.js`). The sun moves and turns orange at dusk, a moon lights the night, stars come out, and lamps, fires, the range and the furnace glow. Can be switched off in Options; add `?t=21` to the address to pin the hour while testing.
 - **Felling:** chop a tree with level side swings until it topples (`fell` cuts in `TREES`), then chop the trunk into logs with overhead swings (`logs` range); the stump grows back. Trees hinge at the cut height (`CUT` in world.js, matches the stump top), slide off the stump as they fall, and the part below the cut is clipped away. After the fall the player walks beside the middle of the trunk (`trunkSpot` in game.js)
 - **World:** a 64×64 tile valley: village and pond in the middle, woods (NW), oaks on a hill (N), lake with willows and fishing spots (E), mine (SW), cabbage farm and chicken pen
@@ -43,21 +46,25 @@ Plain scripts that load in order from `index.html` and share top-level names (no
 
 Runs the game headless with three.js stubbed and checks every skill, the shop and the bank. It tests logic, not graphics.
 
-## Ideas / to do
+## Ideas
 
-- [ ] Smithing: furnace and anvil, bars from the ores already in the game
+- [x] Smithing: furnace and anvil, bars from the ores already in the game
+- [x] Fletching
 - [ ] Ground items (dropped items stay on the floor for a while)
 - [ ] Fishing spots that move now and then
 - [ ] Run/walk toggle and run energy
-- [ ] A second area past the forest edge
+- [x] A second area past the forest edge (the road south to Saltmere)
 - [ ] A small quest with Old Fennick
-- [ ] Day/night cycle
+- [x] Day/night cycle
+- [ ] Moon phases that change how bright the nights are
+- [ ] Rain
+- [ ] Seasons
 - [ ] Shared link for a friend (would need a host; GitHub Pages is the easy option)
 
 ### Bigger ideas (Dan, Dec 2026)
 
-- **Towns and regions.** Several towns and areas, far enough apart that walking takes real time.
-- **Auto-travel.** Pick a destination and your character travels there on their own, even with the game closed, with a notification when you arrive.
+- **Towns and regions.** (started: Ashvale, the road south, Saltmere) Several towns and areas, far enough apart that walking takes real time.
+- **Auto-travel.** (done, by the clock; notifications only while the page is open in the background) Pick a destination and your character travels there on their own, even with the game closed, with a notification when you arrive.
 - **Road encounters.** The route you choose changes the odds of encounters. Each one can be auto-fought, or you get notified and play it yourself.
 
 Notes for when we get there:

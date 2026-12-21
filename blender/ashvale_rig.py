@@ -119,6 +119,8 @@ def prop(kind):
     elif kind == 'hammer':  # striking face along prop +Z
         P += [C.limb('#6a4a2c', (0, .03, 0), (0, -.32, 0), .013, .012, seg=6), C.box('#4a4b4f', (0, -.3, .0), (.05, .05, .13), jit=.02),
               C.box('#5a5c60', (0, -.3, .07), (.055, .055, .02), jit=0)]
+    elif kind == 'knife':
+        P += [C.box('#4a3020', (0, -.02, 0), (.025, .1, .03), jit=0), C.poly('#c8c8cc', [(-.02, 0), (.0, .1), (.02, 0)], .006, 0, loc=(0, -.07, 0), rot=(D(-90), 0, 0))]
     elif kind == 'tinderbox':
         P += [C.box('#5a4a3a', (0, -.04, 0), (.06, .04, .04))]
     return C.model('prop_' + kind, P)
@@ -166,6 +168,20 @@ def ANIMS():
                       (24, rx(hips=(0, 2, 0), spine=(0, -2, 0), chest=(-1, 0, 0), head=(2, 6, 0), upper_arm_L=(6, 0, 2), upper_arm_R=(2, 0, -4))),
                       (48, rx(hips=(0, -2, 0), spine=(0, 2, 0), chest=(-1, 0, 0), head=(0, -5, 0), upper_arm_L=(2, 0, 4), upper_arm_R=(6, 0, -2))),
                       (72, rx(hips=(0, 0, 0), chest=(0, 0, 0), head=(0, 0, 0)))])
+    # stroll: an unhurried walk used for auto-travel (24 frames)
+    wc_ = {'thigh.L': (-22, 0, -2), 'shin.L': (4, 0, 0), 'foot.L': (12, 0, 0), 'thigh.R': (16, 0, 2), 'shin.R': (18, 0, 0), 'foot.R': (-14, 0, 0),
+           'upper_arm.L': (14, 0, 3), 'forearm.L': (-12, 0, 7), 'upper_arm.R': (-16, 0, -3), 'forearm.R': (-22, 0, -7), 'hand.L': (6, 0, 4), 'hand.R': (6, 0, -4),
+           'hips': (0, -4, 0), 'spine': (3, 2, 0), 'chest': (1, 3, 0), 'head': (-2, -4, 0), '_z': -.012}
+    wd_ = dict(wc_, **{'thigh.L': (-12, 0, -2), 'shin.L': (14, 0, 0), 'foot.L': (-2, 0, 0), 'thigh.R': (8, 0, 2), 'shin.R': (34, 0, 0), 'foot.R': (-18, 0, 0), '_z': -.02})
+    wp_ = {'thigh.L': (2, 0, -2), 'shin.L': (6, 0, 0), 'foot.L': (-6, 0, 0), 'thigh.R': (-16, 0, 2), 'shin.R': (50, 0, 0), 'foot.R': (-12, 0, 0),
+           'upper_arm.L': (2, 0, 3), 'forearm.L': (-14, 0, 7), 'upper_arm.R': (-2, 0, -3), 'forearm.R': (-16, 0, -7), 'hand.L': (6, 0, 4), 'hand.R': (6, 0, -4),
+           'hips': (0, 0, 0), 'spine': (3, 0, 0), 'chest': (1, 0, 0), 'head': (-2, 0, 0), '_z': .008}
+    A['stroll'] = (24, [(0, wc_), (3, wd_), (6, wp_), (12, mirror(wc_)), (15, mirror(wd_)), (18, mirror(wp_)), (24, wc_)])
+    # fletch: whittling at waist height, head down, knife hand drawing strokes along the work
+    fl_ = {'upper_arm.L': (-26, 0, -4), 'forearm.L': (-78, 0, 24), 'hand.L': (0, 0, 10), 'upper_arm.R': (-22, 0, 10), 'forearm.R': (-80, 0, -26), 'hand.R': (-10, 0, 0),
+           'spine': (8, 0, 0), 'chest': (4, 0, 0), 'head': (20, 0, 0), 'thigh.L': (-4, 0, -3), 'thigh.R': (2, 0, 3)}
+    fl2 = dict(fl_, **{'upper_arm.R': (-30, 0, 14), 'forearm.R': (-66, 0, -34), 'hand.R': (16, 0, 0)})
+    A['fletch'] = (24, [(0, fl_), (6, fl2), (10, fl_), (16, fl2), (20, fl_), (24, fl_)])
     A['walk'] = (14, [(0, jc), (2, jd), (4, jp), (5, jf), (7, mirror(jc)), (9, mirror(jd)), (11, mirror(jp)), (12, mirror(jf)), (14, jc)])
     fa = {'upper_arm.R': (-62, 0, 6), 'forearm.R': (-30, 0, 0), 'hand.R': (95, 0, 0), 'upper_arm.L': (-48, 0, -20), 'forearm.L': (-50, 0, 0), 'spine': (8, 0, 0), 'chest': (6, 0, 0), 'head': (8, 0, 0),
           'thigh.L': (-10, 0, 0), 'shin.L': (12, 0, 0), 'thigh.R': (6, 0, 0), 'shin.R': (6, 0, 0)}
