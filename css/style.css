@@ -95,6 +95,6 @@ to{transform:translateX(-50%) scale(1);opacity:1}
 #area{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 92px);transform:translateX(-50%);font:600 22px/1.2 Georgia,serif;color:#ffe9a8;text-shadow:0 2px 0 #000,0 0 12px rgba(0,0,0,.8);letter-spacing:.04em;pointer-events:none;z-index:8;animation:areaIn 2.6s ease-out forwards;white-space:nowrap}
 #area[hidden]{display:none}
 @keyframes areaIn{0%{opacity:0;transform:translate(-50%,6px)}15%{opacity:1;transform:translate(-50%,0)}75%{opacity:1}100%{opacity:0}}
-#trv{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 56px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:var(--pan);border:2px solid var(--edge);border-radius:6px;padding:4px 4px 4px 12px;z-index:8;font-size:14px;color:var(--gold);box-shadow:0 4px 14px rgba(0,0,0,.45);max-width:94vw}
+#trv{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 150px);white-space:nowrap;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:var(--pan);border:2px solid var(--edge);border-radius:6px;padding:4px 4px 4px 12px;z-index:8;font-size:14px;color:var(--gold);box-shadow:0 4px 14px rgba(0,0,0,.45);max-width:94vw}
 #trv[hidden]{display:none}
 #trv .btn{min-height:44px}

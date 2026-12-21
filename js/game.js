@@ -89,7 +89,7 @@ const SKI={
 /* ---------- UI rendering ---------- */
 let mode=null,wmode=1,smode=1;
 function renderInv(){
- const t=S.tools,bt=[`<b>${TIER[t.axe]} axe</b>`,`<b>${TIER[t.pick]} pickaxe</b>`,'<b>Net</b>','<b>Tinderbox</b>'];if(t.rod)bt.push('<b>Fly rod</b>');if(t.pot)bt.push('<b>Lobster pot</b>');
+ const t=S.tools,bt=[`<b>${TIER[t.axe]} axe</b>`,`<b>${TIER[t.pick]} pickaxe</b>`,'<b>Net</b>','<b>Tinderbox</b>','<b>Knife</b>'];if(t.rod)bt.push('<b>Fly rod</b>');if(t.pot)bt.push('<b>Lobster pot</b>');
  $('belt').innerHTML='Tool belt: '+bt.join(' · ');
  $('inv').innerHTML=S.inv.map((id,k)=>`<button class="slot" data-s="${k}" aria-label="${id?esc(ITEMS[id].n):'Empty slot'}">${id?icon(id):''}${id&&isStack(id)?`<span class="cnt">${qty(k)}</span>`:''}</button>`).join('');
  $('cn').textContent=S.coins.toLocaleString();
