@@ -145,16 +145,16 @@ def ANIMS():
     relax = {'upper_arm.L': (2, 0, -6), 'upper_arm.R': (2, 0, 6), 'forearm.L': (-10, 0, 0), 'forearm.R': (-10, 0, 0)}
     # jog (14 frames): contact, down (weight absorbed), push-off, flight; mirrored for the other foot.
     # Arms swing opposite the legs with bent elbows; shoulders counter-twist (Y) a little. No sideways lean.
-    jc = {'thigh.L': (-30, 0, 0), 'shin.L': (8, 0, 0), 'foot.L': (10, 0, 0), 'thigh.R': (16, 0, 0), 'shin.R': (52, 0, 0), 'foot.R': (-6, 0, 0),
-          'upper_arm.L': (22, 0, -5), 'forearm.L': (-62, 0, 0), 'upper_arm.R': (-30, 0, 5), 'forearm.R': (-80, 0, 0),
-          'hips': (0, -4, 0), 'spine': (8, 3, 0), 'chest': (2, 5, 0), 'head': (-8, -6, 0), '_z': -.01}
-    jd = {'thigh.L': (-14, 0, 0), 'shin.L': (26, 0, 0), 'foot.L': (-10, 0, 0), 'thigh.R': (-10, 0, 0), 'shin.R': (88, 0, 0), 'foot.R': (-14, 0, 0),
-          'upper_arm.L': (10, 0, -5), 'forearm.L': (-68, 0, 0), 'upper_arm.R': (-14, 0, 5), 'forearm.R': (-74, 0, 0),
-          'hips': (0, -1, 0), 'spine': (10, 1, 0), 'chest': (2, 2, 0), 'head': (-9, -2, 0), '_z': -.028}
-    jp = {'thigh.L': (14, 0, 0), 'shin.L': (14, 0, 0), 'foot.L': (-22, 0, 0), 'thigh.R': (-34, 0, 0), 'shin.R': (62, 0, 0), 'foot.R': (0, 0, 0),
-          'upper_arm.L': (-14, 0, -5), 'forearm.L': (-74, 0, 0), 'upper_arm.R': (12, 0, 5), 'forearm.R': (-62, 0, 0),
-          'hips': (0, 3, 0), 'spine': (9, -2, 0), 'chest': (2, -4, 0), 'head': (-8, 5, 0), '_z': .005}
-    jf = dict(mirror(jc), **{'thigh.R': (-30, 0, 0), 'shin.R': (34, 0, 0), 'foot.R': (4, 0, 0), 'thigh.L': (22, 0, 0), 'shin.L': (50, 0, 0), '_z': .03})
+    jc = {'thigh.L': (-26, 0, -2), 'shin.L': (10, 0, 0), 'foot.L': (6, 0, 0), 'thigh.R': (20, 0, 2), 'shin.R': (48, 0, 0), 'foot.R': (-8, 0, 0),
+          'upper_arm.L': (26, 0, -9), 'forearm.L': (-55, 0, 0), 'upper_arm.R': (-22, 0, 9), 'forearm.R': (-70, 0, 0), 'hand.L': (10, 0, 0), 'hand.R': (10, 0, 0),
+          'hips': (0, -4, 0), 'spine': (10, 3, 0), 'chest': (4, 4, 0), 'head': (-6, -5, 0), '_z': -.012}
+    jd = {'thigh.L': (-10, 0, -2), 'shin.L': (28, 0, 0), 'foot.L': (-12, 0, 0), 'thigh.R': (-16, 0, 2), 'shin.R': (95, 0, 0), 'foot.R': (-10, 0, 0),
+          'upper_arm.L': (10, 0, -9), 'forearm.L': (-60, 0, 0), 'upper_arm.R': (-8, 0, 9), 'forearm.R': (-72, 0, 0), 'hand.L': (10, 0, 0), 'hand.R': (10, 0, 0),
+          'hips': (0, -1, 0), 'spine': (12, 1, 0), 'chest': (4, 1, 0), 'head': (-7, -1, 0), '_z': -.032}
+    jp = {'thigh.L': (16, 0, -2), 'shin.L': (16, 0, 0), 'foot.L': (-24, 0, 0), 'thigh.R': (-36, 0, 2), 'shin.R': (60, 0, 0), 'foot.R': (0, 0, 0),
+          'upper_arm.L': (-18, 0, -9), 'forearm.L': (-72, 0, 0), 'upper_arm.R': (14, 0, 9), 'forearm.R': (-60, 0, 0), 'hand.L': (10, 0, 0), 'hand.R': (10, 0, 0),
+          'hips': (0, 3, 0), 'spine': (11, -2, 0), 'chest': (4, -3, 0), 'head': (-7, 4, 0), '_z': .0}
+    jf = dict(mirror(jc), **{'thigh.R': (-30, 0, 2), 'shin.R': (30, 0, 0), 'foot.R': (4, 0, 0), 'thigh.L': (24, 0, -2), 'shin.L': (55, 0, 0), '_z': .028})
     A = {}
     A['idle'] = (72, [(0, dict(relax, hips=(0, 0, 0), chest=(0, 0, 0), head=(0, 0, 0))),
                       (24, dict(relax, hips=(0, 2, 2), spine=(0, -2, 0), chest=(-2, 0, -2), head=(2, 0, 6), **{'upper_arm.L': (4, 0, -7), 'upper_arm.R': (0, 0, 8)})),
@@ -212,25 +212,37 @@ def TOOL_ANIMS():
     T['chop'] = (29, 'axe', [
         (0, wind, V((-.36, -.14, 1.20)), V((-.62, .30, 1.36)), V((.35, -1, 0))),
         (9, wind2, V((-.38, -.10, 1.22)), V((-.64, .36, 1.38)), V((.4, -1, 0))),
+        (12, dict(hit, spine=(4, 0, 0), chest=(2, 0, 0), neck=(0, 2, 0), head=(2, 2, 0), _z=-.012), V((-.30, -.36, 1.10)), V((-.84, -.62, 1.02)), V((.8, -.6, 0))),
         (14, hit, V((-.12, -.44, 1.00)), V((-.12, -1.02, .92)), V((.6, -.8, 0))),
         (17, stuck, V((-.12, -.45, .99)), V((-.11, -1.03, .91)), V((.6, -.8, 0))),
-        (23, back, V((-.30, -.32, 1.12)), V((-.66, .02, 1.30)), V((.3, -1, .1))),
+        (20, dict(back, spine=(5, 4, 0), chest=(3, 4, 0)), V((-.24, -.46, 1.06)), V((-.70, -.66, 1.18)), V((.4, -1, .1))),
+        (24, back, V((-.32, -.30, 1.14)), V((-.70, .02, 1.30)), V((.3, -1, .1))),
         (29, wind, V((-.36, -.14, 1.20)), V((-.62, .30, 1.36)), V((.35, -1, 0)))])
     # overhead two-handed swings: bucking a felled trunk (low, ~1 in front) and mining (rock face, ~.8 in front)
     def overhead(target, low):
-        up = dict(LEGS_A, **seed_up, spine=(-6, 0, 0), chest=(-6, 0, 0), head=(-4, 0, 0))
-        up2 = dict(up, spine=(-9, 0, 0), chest=(-8, 0, 0))
-        down = dict(seed_fwd, **{'thigh.L': (-32, 0, 0), 'shin.L': (44, 0, 0), 'foot.L': (-10, 0, 0), 'thigh.R': (-4, 0, 0), 'shin.R': (34, 0, 0), 'foot.R': (-28, 0, 0)},
-                    spine=(24 + low * 4, 0, 0), chest=(14 + low * 2, 0, 0), head=(-14, 0, 0), _z=-.08 - low * .02)
-        hold = dict(down, spine=(26 + low * 4, 0, 0))
-        lift = dict(LEGS_A, **seed_up, spine=(6, 0, 0), chest=(2, 0, 0))
-        g_hit = V((-.05, -.42 - low * .08, .80 - low * .08))
-        return [(0, up, V((-.06, -.08, 1.74)), V((-.06, .28, 1.94)), V((0, -.4, 1))),
-                (9, up2, V((-.06, -.03, 1.80)), V((-.06, .35, 1.96)), V((0, -.3, 1))),
-                (14, down, g_hit, target, V((0, -.2, -1))),
-                (17, hold, g_hit + V((0, -.01, -.01)), target + V((0, -.01, -.01)), V((0, -.2, -1))),
-                (23, lift, V((-.06, -.26, 1.36)), V((-.06, -.30, 1.82)), V((0, -1, 0))),
-                (29, up, V((-.06, -.08, 1.74)), V((-.06, .28, 1.94)), V((0, -.4, 1)))]
+        def lg(fl, fr, kl, kr): return {'thigh.L': (fl, 0, -5), 'shin.L': (kl, 0, 0), 'foot.L': (-fl - kl * .2 + 4, 0, 0), 'thigh.R': (fr, 0, 5), 'shin.R': (kr, 0, 0), 'foot.R': (-fr - kr * .6, 0, 0)}
+        stand = lg(-16, 8, 16, 14); crouch = lg(-30, -4, 42, 36)
+        top = dict(stand, **seed_up, spine=(-5, 0, 0), chest=(-6, 0, 0), head=(2, 0, 0))
+        cock = dict(top, spine=(-8, 0, 0), chest=(-9, 0, 0), head=(4, 0, 0), _z=.005)
+        mid = dict(lg(-22, 2, 26, 22), **seed_up, spine=(6, 0, 0), chest=(2, 0, 0), head=(-2, 0, 0), _z=-.03)
+        strike = dict(crouch, **seed_fwd, spine=(20 + low * 6, 0, 0), chest=(9 + low * 3, 0, 0), head=(-16, 0, 0), _z=-.07 - low * .02)
+        hold = dict(strike, spine=(22 + low * 6, 0, 0))
+        rise = dict(lg(-24, 0, 30, 26), **seed_fwd, spine=(10, 0, 0), chest=(4, 0, 0), head=(-8, 0, 0), _z=-.04)
+        g_hit = V((-.05, -.42 - low * .08, .80 - low * .08)); x = -.06
+        def at(gy, gz, dy, dz):  # grip position and handle direction in the swing plane
+            d = V((0, dy, dz)).normalized(); g = V((x, gy, gz)); return g, g + d * .5, V((0, -d.z, d.y))
+        dh = (target - g_hit).normalized(); e_hit = V((0, -dh.z, dh.y))
+        return [(0, top, *at(-.04, 1.77, .9, -.04)),
+                (8, cock, *at(-.01, 1.83, .9, -.18)),
+                (11, mid, *at(-.22, 1.80, .55, .6)),
+                (12, mid, *at(-.40, 1.58, -.15, 1)),
+                (13, strike, *at(-.50, 1.20, -1, .2)),
+                (14, strike, g_hit, target, e_hit),
+                (17, hold, g_hit + V((0, -.01, -.01)), target + V((0, -.01, -.01)), e_hit),
+                (20, rise, *at(-.44, 1.0, -.6, .55)),
+                (23, rise, *at(-.30, 1.40, -.1, 1)),
+                (26, top, *at(-.15, 1.66, .5, .65)),
+                (29, top, *at(-.04, 1.77, .9, -.04))]
     T['buck'] = (29, 'axe', overhead(V((-.05, -.98, .36)), 1))
     T['mine'] = (29, 'pickaxe', overhead(V((-.05, -.80, .44)), 0))
     return T

@@ -7,6 +7,13 @@ function bfs(si,sj){const dist=new Int16Array(W*H).fill(-1),prev=new Int32Array(
   for(const [a,b] of DIRS){const ni=ci+a,nj=cj+b;if(!inb(ni,nj))continue;const n=ix(ni,nj);if(dist[n]>=0||blk[n])continue;if(a&&b&&(blk[ix(ci+a,cj)]||blk[ix(ci,cj+b)]))continue;dist[n]=dist[c]+1;prev[n]=c;q.push(n)}}
  return {dist,prev}}
 function trace(prev,g){const p=[];let c=g;while(prev[c]>=0){p.push(c);c=prev[c]}return p.reverse()}
+// where to stand to chop up a felled trunk: beside it, part way along, facing it
+function trunkSpot(o,dist){const sx=Math.sin(o.dir),sz=Math.cos(o.dir),c0=ix(o.i,o.j);let best=null;
+ for(const t of [1.3,1.9,.9,2.5])for(const s of [1,-1]){const x=o.i+.5+sx*t+sz*s*1.05,z=o.j+.5+sz*t-sx*s*1.05,i=Math.floor(x),j=Math.floor(z);if(!inb(i,j))continue;const g=ix(i,j);
+  if(g===c0||blk[g]||dist[g]<0)continue;const sc=dist[g]+Math.abs(t-1.3)*1.5;if(!best||sc<best.sc){const px=o.i+.5+sx*t,pz=o.j+.5+sz*t;best={g,sc,face:Math.atan2(px-(i+.5),pz-(j+.5))}}}
+ return best}
+function goTrunk(o){const {dist,prev}=bfs(P.i,P.j),sp=trunkSpot(o,dist);if(!sp)return false;P.action=null;P.anim='idle';
+ P.path=trace(prev,sp.g);if(!P.path.length)P.path=[sp.g];P.pending={o,opt:'Chop up',face:sp.face};setAct(`Chop up <b>${esc(o.n)}</b>`);marker(sp.g%W+.5,((sp.g/W)|0)+.5,true);return true}
 function goals(o){return [[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[o.i+a,o.j+b]).filter(([i,j])=>inb(i,j)&&!blk[ix(i,j)]).map(([i,j])=>ix(i,j))}
 
 /* ---------- helpers ---------- */
@@ -158,10 +165,12 @@ function walkTo(i,j){closeModal();cancelAction();const {dist,prev}=bfs(P.i,P.j);
 function interact(o,opt){hideMenu();if(opt==='Examine')return examine(o);if(opt==='Prospect'){chat(o.dep?'There is currently no ore in this rock.':`This rock contains ${ITEMS[ROCKS[o.type].item].n.toLowerCase()}.`);return}
  if(mode&&!((o.kind==='bank'&&mode==='bank')||(o.kind==='shop'&&mode==='shop')))closeModal();
  P.action=null;P.anim='idle';setTool(null);
+ if(o.kind==='tree'&&o.fallen&&!o.dep&&goTrunk(o))return;
  const gs=goals(o);const {dist,prev}=bfs(P.i,P.j);let best=-1,bd=1e9;for(const g of gs)if(dist[g]>=0&&dist[g]<bd){bd=dist[g];best=g}
  if(best<0){chat("I can't reach that!",'r');P.pending=null;return}
  P.path=trace(prev,best);if(!P.path.length)P.path=[best];P.pending={o,opt};setAct(`${esc(opt)} <b>${esc(o.n)}</b>`);marker(o.i+.5,o.j+.5,true)}
 function arrive(){const pd=P.pending;if(!pd)return;P.pending=null;const o=pd.o;if(!objs.includes(o)){setAct('');return}
+ if(pd.face!=null){P.face=pd.face;return begin(o,pd.opt)}
  if(!goals(o).includes(ix(P.i,P.j))&&!(Math.abs(o.i-P.i)+Math.abs(o.j-P.j)===1)){chat("I can't reach that!",'r');setAct('');return}
  P.face=Math.atan2(o.i+.5-P.x,o.j+.5-P.z);begin(o,pd.opt)}
 function begin(o,opt){const k=o.kind;
@@ -188,13 +197,15 @@ function tick(){const t=now();
  for(const o of objs)if(o.dep&&t>=o.resp){o.dep=false;if(o.kind==='tree')resetTree(o);else o.setDep(false)}
  for(const o of objs.slice())if(o.kind==='fire'&&t>=o.until)removeObj(o);
  const a=P.action;if(!a||P.path.length)return;a.n++;
- if(a.k==='wc'){const o=a.o,r=TREES[o.type];if(o.dep)return stop();if(a.n%2===0)sfx('chop');if(a.n%4)return;
+ if(a.k==='wc'){const o=a.o,r=TREES[o.type];if(o.dep)return stop();
   if(a.wait>0){a.wait--;return}  // the tree is still coming down
+  if(a.move){a.move=false;a.n=0;if(goTrunk(o))return;P.anim='buck'}  // then walk round beside the trunk
+ if(a.n%2===0)sfx('chop');if(a.n%4)return;
   if(!roll(r.lo,r.hi,L('wc'),AXM[S.tools.axe]))return;
   if(!o.fallen){o.cuts=(o.cuts||0)+1;addXp('wc',r.xp*.5);
    if(o.cuts<r.fell)return chat('You cut a deep notch into the '+r.n.toLowerCase()+'.');
-   fellTree(o,Math.atan2(o.i+.5-P.x,o.j+.5-P.z));o.left=r.logs[0]+((Math.random()*(r.logs[1]-r.logs[0]+1))|0);
-   chat('Timber! The '+r.n.toLowerCase()+' comes crashing down.');a.wait=1;P.anim='buck';setAct(`Chop up <b>${esc(o.n)}</b>`);return}
+   o.dir=Math.atan2(o.i+.5-P.x,o.j+.5-P.z);fellTree(o,o.dir);o.left=r.logs[0]+((Math.random()*(r.logs[1]-r.logs[0]+1))|0);
+   chat('Timber! The '+r.n.toLowerCase()+' comes crashing down.');a.wait=2;a.move=true;P.anim='idle';return}
   if(!addItem(r.item))return stop('Your pack is too full to hold any more logs.','r');
   chat(`You get some ${ITEMS[r.item].n.toLowerCase()}.`);addXp('wc',r.xp);sfx('get');
   if(--o.left<=0){o.dep=true;o.resp=t+r.resp;clearTrunk(o);return stop('You have chopped up the whole tree.')}if(full())stop('Your pack is too full to hold any more logs.','r')}
