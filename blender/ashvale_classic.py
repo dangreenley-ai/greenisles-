@@ -205,9 +205,7 @@ def cottage():
         P += [box('#4e3420', (0, y, .3), (W, .08, .1)), box('#4e3420', (0, y, .24 + H), (W + .05, .08, .12)), box('#4e3420', (0, y, .24 + H*.55), (W, .08, .08))]
     for x in (-W/2 - .005, W/2 + .005): P += [box('#4e3420', (x, 0, .24 + H), (.08, D, .12))]
     top, ridge = .24 + H, .24 + H + 1.45
-    def gable(y):
-        return Part(lambda bm: (bm.faces.new([bm.verts.new((-W/2, y, top)), bm.verts.new((W/2, y, top)), bm.verts.new((0, y, ridge))]), bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=.06)), '#d8cfb4', .04)
-    P += [gable(-D/2), gable(D/2)]
+    P.append(gable_prism('#d8cfb4', W, D, top, ridge, .04))
     ang = math.atan2(ridge - top, W/2); L = math.hypot(W/2 + .35, (ridge - top) * (W/2 + .35) / (W/2))
     for s in (-1, 1):  # thatched roof: thick slab built from rows
         for r in range(4):
@@ -222,6 +220,16 @@ def cottage():
                            ((.28, -.04, 0), (.07, .06, .6), '#4e3420'), ((-.28, -.04, 0), (.07, .06, .6), '#4e3420'), ((0, -.04, 0), (.04, .05, .5), '#4e3420')]:
             p = box(c, loc, sc, jit=.04); p.mw = M @ p.mw; P.append(p)
     return P
+
+def gable_prism(col, W, D, top, ridge, jit=.04):
+    """Solid triangular prism under the roof: both gable ends in one closed shape."""
+    def b(bm):
+        f = [bm.verts.new((-W/2, -D/2, top)), bm.verts.new((W/2, -D/2, top)), bm.verts.new((0, -D/2, ridge))]
+        k = [bm.verts.new((-W/2, D/2, top)), bm.verts.new((W/2, D/2, top)), bm.verts.new((0, D/2, ridge))]
+        bm.faces.new(f); bm.faces.new(k[::-1])
+        for a in range(3): bm.faces.new((f[a], k[a], k[(a+1) % 3], f[(a+1) % 3]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return Part(b, col, jit)
 
 def fence(n=4):
     P = []
