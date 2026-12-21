@@ -126,7 +126,10 @@ def signpost():
     return [cyl(WOOD, (0, 0, .7), .04, .05, 1.4, seg=5), box('#9a7448', (.2, 0, 1.25), (.5, .04, .12)), box('#9a7448', (0, -.2, 1.05), (.04, .5, .12)), box('#9a7448', (-.18, .1, .85), (.46, .04, .12), rot=(0, 0, -.4))]
 
 def stump():
-    return [cyl('#7a5530', (0, 0, .12), .2, .25, .24, seg=7, jit=.1), cyl('#d8b27a', (0, 0, .245), .17, .17, .01, seg=7, jit=.04)]
+    # felled at waist-ish height (the game cuts trees at y = .48): bark, pale cut face, a little hinge splinter and root flare
+    return [cyl('#7a5530', (0, 0, .24), .16, .22, .48, seg=7, jit=.1), cyl('#d8b27a', (0, 0, .485), .145, .145, .012, seg=7, jit=.04),
+            box('#c8a06a', (.03, -.02, .51), (.12, .02, .05), jit=.05)] + \
+           [cyl('#6a4828', (math.sin(a) * .2, math.cos(a) * .2, .05), .06, .02, .12, seg=5, rot=(math.cos(a) * 1.1, 0, -math.sin(a) * 1.1)) for a in (.4, 2.3, 4.4)]
 
 def chicken():
     W = '#f2eee4'

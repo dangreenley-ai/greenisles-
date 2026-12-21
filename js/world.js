@@ -87,18 +87,36 @@ function makeRock(type){{const a=A('rock_'+type),e=A('rock_empty');if(a&&e){cons
  const bm=bake(body,ROCKM);return {g,base:bm,ore,parts:bm?[bm]:[]}}
 
 /* trees (spaced so the woods feel open) */
-function addTree(type,i,j){const m=makeTree(type),piv=new THREE.Group(),tilt=new THREE.Group();m.g.remove(m.live);tilt.add(m.live);piv.add(tilt);m.g.add(piv);
+// trees hang from a pivot at the cut height (CUT, the stump top) so a felled tree hinges off the stump
+const CUT=.48,FOLIAGE={tree:1.12,oak:1.06,willow:1.0};  // height where each tree's leaves start (model units)
+function addTree(type,i,j){const m=makeTree(type),piv=new THREE.Group(),tilt=new THREE.Group(),off=new THREE.Group();
+ m.g.remove(m.live);off.add(m.live);off.position.y=-CUT;tilt.add(off);piv.add(tilt);piv.position.y=CUT;m.g.add(piv);
  place({kind:'tree',type,n:TREES[type].n,mesh:m.g,live:m.live,st:m.st,piv,tilt,hit:hitbox(1.8)},i,j)}
-// felling: the tree topples away from the player (dir = angle it falls toward), then lies as a trunk to chop up
-const falling=[];let shake=0;
-function fellTree(o,dir){o.fallen=true;o.st.visible=true;o.piv.rotation.y=dir;o.fall={t:0,sink:-1};falling.push(o)}
-function clearTrunk(o){if(o.fall)o.fall.sink=0;else{o.live.visible=false}}
-function resetTree(o){o.fallen=false;o.cuts=0;o.left=0;o.fall=null;o.tilt.rotation.set(0,0,0);o.tilt.position.y=0;o.live.visible=true;o.st.visible=false}
+// how far from the stump centre the middle of the felled trunk lies (between the cut end and the leaves)
+function trunkMid(o){const sc=o.live.scale.x||1;return FALL_SLIDE+Math.max(.2,(FOLIAGE[o.type]*sc-CUT)*.4)}
+// felling: the tree hinges at the cut, topples away from the player (dir), slides off the stump and drops onto the ground.
+// The part below the cut is clipped away (the stump stands in for it).
+const falling=[],FALL_T=1.25,FALL_A=1.4,FALL_SLIDE=.34,FALL_Y=.16;let shake=0;
+renderer.localClippingEnabled=true;
+function fellTree(o,dir){o.fallen=true;o.st.visible=true;o.piv.rotation.y=dir;o.fall={t:0,sink:-1};falling.push(o);
+ o.clip=new THREE.Plane(new THREE.Vector3(0,1,0),-CUT);
+ o.live.traverse(m=>{if(m.isMesh){m.userData.mat0=m.material;m.material=m.material.clone();m.material.clippingPlanes=[o.clip];m.material.clipShadows=true}})}
+function clearTrunk(o){if(o.fall)o.fall.sink=0;else o.live.visible=false}
+function resetTree(o){o.fallen=false;o.cuts=0;o.left=0;o.fall=null;o.tilt.rotation.set(0,0,0);o.piv.position.set(0,CUT,0);o.live.visible=true;o.st.visible=false;
+ o.live.traverse(m=>{if(m.isMesh&&m.userData.mat0){m.material.dispose();m.material=m.userData.mat0;delete m.userData.mat0}})}
+const _q=new THREE.Quaternion(),_n=new THREE.Vector3(),_p=new THREE.Vector3();
+const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 function updateFalling(dt){for(let n=falling.length-1;n>=0;n--){const o=falling[n],f=o.fall;if(!f){falling.splice(n,1);continue}f.t+=dt;
-  const T1=1.15,A=1.42;let a;if(f.t<T1){const u=f.t/T1;a=u*u*u*A}else{const v=f.t-T1;a=A-.07*Math.sin(v*14)*Math.exp(-v*5)}
-  if(f.t>=T1&&!f.landed){f.landed=true;sfx('fall');shake=.25}
+  const u=Math.min(1,f.t/FALL_T);let a=FALL_A*Math.pow(u,2.6);
+  if(f.t>FALL_T){const v=f.t-FALL_T;a=FALL_A-.06*Math.sin(v*14)*Math.exp(-v*5)}
+  if(f.t>=FALL_T&&!f.landed){f.landed=true;sfx('fall');shake=.25}
   o.tilt.rotation.x=a;
-  if(f.sink>=0){f.sink+=dt;o.tilt.position.y=-f.sink*.9;if(f.sink>.8){o.live.visible=false;o.fall=null;falling.splice(n,1)}}}}
+  const sl=ease((u-.45)/.55),dr=ease((u-.35)/.65);   // slide off the stump, then drop to the ground
+  o.piv.position.set(0,CUT+(FALL_Y-CUT)*dr,0);
+  o.tilt.position.z=FALL_SLIDE*sl;
+  if(f.sink>=0){f.sink+=dt;o.piv.position.y-=f.sink*.9;if(f.sink>.8){o.live.visible=false;o.fall=null;falling.splice(n,1)}}
+  // keep everything above the cut face (in the tree's own frame) and clip the rest
+  o.mesh.updateMatrixWorld(true);o.tilt.getWorldQuaternion(_q);_n.set(0,1,0).applyQuaternion(_q);o.tilt.getWorldPosition(_p);o.clip.setFromNormalAndCoplanarPoint(_n,_p)}}
 for(let j=5;j<=25;j++)for(let i=4;i<=25;i++)if(isG(i,j)&&free(i,j)&&!near(i,j,'tree',1)&&rnd()<.42)addTree('tree',i,j);
 for(let j=5;j<=20;j++)for(let i=34;i<=46;i++)if(isG(i,j)&&free(i,j)&&!near(i,j,'tree',1)&&rnd()<.28)addTree('oak',i,j);
 for(let j=10;j<=50;j++)for(let i=38;i<=52;i++)if(isG(i,j)&&tt(i+1,j)===SA&&free(i,j)&&!near(i,j,'tree',1)&&rnd()<.55)addTree('willow',i,j);

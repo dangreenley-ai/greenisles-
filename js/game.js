@@ -8,9 +8,12 @@ function bfs(si,sj){const dist=new Int16Array(W*H).fill(-1),prev=new Int32Array(
  return {dist,prev}}
 function trace(prev,g){const p=[];let c=g;while(prev[c]>=0){p.push(c);c=prev[c]}return p.reverse()}
 // where to stand to chop up a felled trunk: beside it, part way along, facing it
-function trunkSpot(o,dist){const sx=Math.sin(o.dir),sz=Math.cos(o.dir),c0=ix(o.i,o.j);let best=null;
- for(const t of [1.3,1.9,.9,2.5])for(const s of [1,-1]){const x=o.i+.5+sx*t+sz*s*1.05,z=o.j+.5+sz*t-sx*s*1.05,i=Math.floor(x),j=Math.floor(z);if(!inb(i,j))continue;const g=ix(i,j);
-  if(g===c0||blk[g]||dist[g]<0)continue;const sc=dist[g]+Math.abs(t-1.3)*1.5;if(!best||sc<best.sc){const px=o.i+.5+sx*t,pz=o.j+.5+sz*t;best={g,sc,face:Math.atan2(px-(i+.5),pz-(j+.5))}}}
+function trunkSpot(o,dist){const sx=Math.sin(o.dir),sz=Math.cos(o.dir),cx=o.i+.5,cz=o.j+.5,c0=ix(o.i,o.j),tm=trunkMid(o),te=2*tm-FALL_SLIDE;let best=null;
+ for(let j=o.j-3;j<=o.j+3;j++)for(let i=o.i-3;i<=o.i+3;i++){if(!inb(i,j))continue;const g=ix(i,j);if(g===c0||blk[g]||dist[g]<0)continue;
+  const dx=i+.5-cx,dz=j+.5-cz,along=dx*sx+dz*sz,side=dx*sz-dz*sx;           // position relative to the trunk's line
+  if(along<-.2||along>te+.6||Math.abs(side)<.55||Math.abs(side)>1.6)continue;
+  const sc=dist[g]*.4+Math.abs(along-tm)*5+Math.abs(Math.abs(side)-1)*3;
+  if(!best||sc<best.sc){const t=Math.max(FALL_SLIDE+.1,Math.min(te,along)),px=cx+sx*t,pz=cz+sz*t;best={g,sc,face:Math.atan2(px-(i+.5),pz-(j+.5))}}}
  return best}
 function goTrunk(o){const {dist,prev}=bfs(P.i,P.j),sp=trunkSpot(o,dist);if(!sp)return false;P.action=null;P.anim='idle';
  P.path=trace(prev,sp.g);if(!P.path.length)P.path=[sp.g];P.pending={o,opt:'Chop up',face:sp.face};setAct(`Chop up <b>${esc(o.n)}</b>`);marker(sp.g%W+.5,((sp.g/W)|0)+.5,true);return true}

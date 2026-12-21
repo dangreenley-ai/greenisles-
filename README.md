@@ -14,7 +14,7 @@ Opening `index.html` directly also works. On a phone on the same Wi-Fi, use your
 ## What's in it
 
 - **Skills:** Woodcutting, Firemaking, Fishing, Cooking, Mining (OSRS XP curve, 0.6 s game ticks)
-- **Felling:** chop a tree with level side swings until it topples (`fell` cuts in `TREES`), then chop the trunk into logs with overhead swings (`logs` range); the stump grows back
+- **Felling:** chop a tree with level side swings until it topples (`fell` cuts in `TREES`), then chop the trunk into logs with overhead swings (`logs` range); the stump grows back. Trees hinge at the cut height (`CUT` in world.js, matches the stump top), slide off the stump as they fall, and the part below the cut is clipped away. After the fall the player walks beside the middle of the trunk (`trunkSpot` in game.js)
 - **World:** a 64×64 tile valley: village and pond in the middle, woods (NW), oaks on a hill (N), lake with willows and fishing spots (E), mine (SW), cabbage farm and chicken pen
 - **Village:** bank chest, Mara's tool stall (sells axe/pickaxe tiers up to rune, fly rod, lobster pot; buys everything), range, Old Fennick with tips
 - **UI:** 28-slot pack, skills panel, options (XP rate ×1/×3/×10, sound), chat box, minimap, hold-for-options menus
