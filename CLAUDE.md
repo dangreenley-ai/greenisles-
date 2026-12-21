@@ -8,3 +8,4 @@ Private hobby game for Dan. Phone-first (tap, hold, drag, pinch), low-poly three
 - The save format is `S` in `js/data.js`, stored under `localStorage['ashvale-rpg-v1']`. Keep old saves loading: add fields with defaults in `boot()`, never rename keys.
 - Run `python3 tests/smoke.py` after changes and extend it for new skills.
 - Keep touch targets ≥ 44 px and check layouts at 390×844.
+- Models come from `blender/*.py` → `assets/models/*.glb`, loaded by `js/assets.js`, which then injects world.js, game.js and main.js. Always keep a code-built fallback for any model.

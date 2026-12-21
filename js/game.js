@@ -171,7 +171,7 @@ function begin(o,opt){const k=o.kind;
  else if(k==='spot'){const sp=SPOTS[o.type];if(sp.tool&&!S.tools[sp.tool]){setAct('');return chat(`You need a ${sp.tool==='rod'?'fly fishing rod':'lobster pot'} to fish here. Mara's stall sells them.`,'r')}
   const min=Math.min(...sp.fish.map(f=>f[1]));if(L('fish')<min){setAct('');return chat(`You need a Fishing level of ${min} to fish here.`,'r')}if(full()){setAct('');return chat('Your pack is too full to hold any more fish.','r')}
   chat(o.type==='net'?'You cast out your net…':o.type==='lure'?'You cast out your line…':'You lower the pot into the water…');P.action={k:'fish',o,n:0};P.anim='fish';setTool(o.type==='net'?'net':o.type==='lure'?'rod':'pot');sfx('splash')}
- else if(k==='range'||k==='fire'){if(!S.inv.some(id=>COOK[id])){setAct('');return chat('You have nothing to cook.')}P.action={k:'cook',o,n:0};P.anim='cook'}
+ else if(k==='range'||k==='fire'){if(!S.inv.some(id=>COOK[id])){setAct('');return chat('You have nothing to cook.')}P.action={k:'cook',o,n:0};P.anim='cook';setTool('pan')}
  else if(k==='bank'){setAct('');openModal('bank')}
  else if(k==='shop'){setAct('');openModal('shop');say(shopO.keeper.g,'Best tools this side of the lake.',3.5)}
  else if(k==='guide'){setAct('');const lines=['Welcome to Ashvale, traveller. The woods to the north-west are full of trees for chopping.','Oaks grow north of the village once you reach Woodcutting 15. Willows line the lake at 30.','The mine is down south. Copper and tin first; iron at 15 and coal at 30.','Fish along the lake shore. Nets work anywhere. Mara sells rods and lobster pots.','Burn your logs for Firemaking, then cook your catch. The range here burns less.','Sell what you gather to Mara and buy better tools. The bank chest is just north of here.'];
@@ -179,12 +179,12 @@ function begin(o,opt){const k=o.kind;
 function lightLog(k){const id=S.inv[k];const [req]=FMK[id];closeModal();
  if(L('fm')<req)return chat(`You need a Firemaking level of ${req} to light ${ITEMS[id].n.toLowerCase()}.`,'r');
  const h=ix(P.i,P.j);if(objAt[h]||T[h]===FL)return chat("You can't light a fire here.",'r');
- P.pending=null;if(P.path.length)P.path=[h];P.action={k:'fm',id,n:0};P.anim='fm';setTool(null);chat('You attempt to light the logs.');setAct(`Light <b>${esc(ITEMS[id].n)}</b>`)}
+ P.pending=null;if(P.path.length)P.path=[h];P.action={k:'fm',id,n:0};P.anim='fm';setTool('tinderbox');chat('You attempt to light the logs.');setAct(`Light <b>${esc(ITEMS[id].n)}</b>`)}
 function stop(msg,c){if(msg)chat(msg,c);P.action=null;P.anim='idle';setTool(null);setAct('')}
 
 /* ---------- game tick (0.6s) ---------- */
 function tick(){const t=now();
- for(const o of objs)if(o.dep&&t>=o.resp){o.dep=false;if(o.kind==='tree'){o.live.visible=true;o.st.visible=false}else{o.ore.visible=true;o.rparts.forEach(m=>m.material=ROCKM)}}
+ for(const o of objs)if(o.dep&&t>=o.resp){o.dep=false;if(o.kind==='tree'){o.live.visible=true;o.st.visible=false}else{o.setDep(false)}}
  for(const o of objs.slice())if(o.kind==='fire'&&t>=o.until)removeObj(o);
  const a=P.action;if(!a||P.path.length)return;a.n++;
  if(a.k==='wc'){const o=a.o,r=TREES[o.type];if(o.dep)return stop();if(a.n%2===0)sfx('chop');if(a.n%4)return;
@@ -194,7 +194,7 @@ function tick(){const t=now();
  else if(a.k==='mine'){const o=a.o,r=ROCKS[o.type],iv=PKI[S.tools.pick];if(o.dep)return stop();if(a.n%2===0)sfx('mine');if(a.n%iv)return;
   if(!roll(r.lo,r.hi,L('mine')))return;if(!addItem(r.item))return stop('Your pack is too full to hold any more ore.','r');
   chat(`You manage to mine some ${r.item==='coal'?'coal':ITEMS[r.item].n.toLowerCase().replace(' ore','')}.`);addXp('mine',r.xp);
-  o.dep=true;o.resp=t+r.resp;o.ore.visible=false;o.rparts.forEach(m=>m.material=ROCKD);stop();if(full())chat('Your pack is now full.','r')}
+  o.dep=true;o.resp=t+r.resp;o.setDep(true);stop();if(full())chat('Your pack is now full.','r')}
  else if(a.k==='fish'){const sp=SPOTS[a.o.type];if(a.n%5)return;const l=L('fish');
   for(const [id,req,xp,lo,hi] of sp.fish){if(l>=req&&roll(lo,hi,l)){if(!addItem(id))return stop('Your pack is too full to hold any more fish.','r');chat(`You catch ${id==='raw_lobster'?'a lobster':id==='raw_shrimps'?'some shrimps':id==='raw_anchovies'?'some anchovies':'a '+ITEMS[id].n.toLowerCase().replace('raw ','')}.`);addXp('fish',xp);sfx('splash');if(full())stop('Your pack is too full to hold any more fish.','r');break}}}
  else if(a.k==='cook'){const o=a.o;if(!objs.includes(o))return stop('The fire has burned out.','r');if(a.n%4)return;const l=L('cook');

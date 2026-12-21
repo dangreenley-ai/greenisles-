@@ -8,8 +8,8 @@ renderer.shadowMap.enabled=true;
 const scene=new THREE.Scene();
 const SKY=0xaad6ee;scene.background=new THREE.Color(SKY);scene.fog=new THREE.Fog(SKY,30,82);
 const camera=new THREE.PerspectiveCamera(45,1,.1,220);
-scene.add(new THREE.HemisphereLight(0xe2f1ff,0x4d5a32,.78));
-const sun=new THREE.DirectionalLight(0xfff0d0,.9);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+scene.add(new THREE.HemisphereLight(0xe2f1ff,0x4d5a32,.62));
+const sun=new THREE.DirectionalLight(0xfff0d0,.62);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
 {const c=sun.shadow.camera;c.left=-16;c.right=16;c.top=16;c.bottom=-16;c.near=1;c.far=60}
 sun.shadow.bias=-.0015;scene.add(sun,sun.target);
 

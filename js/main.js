@@ -15,7 +15,11 @@ function frame(tn){requestAnimationFrame(frame);const dt=Math.min(.1,(tn-last)/1
  let df=P.face-P.rot;df=Math.atan2(Math.sin(df),Math.cos(df));P.rot+=df*Math.min(1,dt*12);
  pl.g.position.set(P.x,gy(P.x,P.z),P.z);pl.g.rotation.y=P.rot;
  // animation
- const p=P.parts,t=clk;let lL=0,lR=0,kL=0,kR=0,aL=0,aR=0,eL=-.12,eR=-.12,by=0,lean=0,hy=0;
+ const t=clk;
+ if(P.rig){const R=P.rig,want=P.moving?'walk':({wc:'chop',mine:'mine',fish:'fish',cook:'cook',fm:'firemaking'}[P.anim]||'idle');
+  if(want!==R.clip&&R.acts[want]){const from=R.acts[R.clip],to=R.acts[want];to.reset().play();if(from)to.crossFadeFrom(from,.2,false);R.clip=want}
+  if(R.acts.walk)R.acts.walk.timeScale=1.35;R.mixer.update(dt)}
+ else{const p=P.parts;let lL=0,lR=0,kL=0,kR=0,aL=0,aR=0,eL=-.12,eR=-.12,by=0,lean=0,hy=0;
  if(P.moving){const s=Math.sin(t*11);lL=s*.6;lR=-s*.6;kL=Math.max(0,Math.sin(t*11+1.6))*1.0+.08;kR=Math.max(0,Math.sin(t*11+1.6+Math.PI))*1.0+.08;aL=-s*.5;aR=s*.5;eL=-.35-Math.max(0,s)*.3;eR=-.35-Math.max(0,-s)*.3;by=Math.abs(Math.cos(t*11))*.045;lean=.06}
  else if(P.anim==='wc'){const w=Math.sin(t*6.5);aR=-1.4+w*1.05;eR=-.25-Math.max(0,w)*.4;aL=-.7+w*.35;eL=-.9;lean=.1+w*.05;kL=kR=.15}
  else if(P.anim==='mine'){const w=Math.sin(t*7.5);aR=-1.55+w*1.1;eR=-.2-Math.max(0,w)*.5;aL=-1.1+w*.4;eL=-.8;lean=.2+w*.08;kL=kR=.25;by=-.03}
@@ -25,9 +29,10 @@ function frame(tn){requestAnimationFrame(frame);const dt=Math.min(.1,(tn-last)/1
  else{const b=Math.sin(t*2);aL=b*.03;aR=-b*.03;eL=eR=-.15-b*.02;by=b*.004;hy=Math.sin(t*.7)*.08}
  const k=Math.min(1,dt*16),ease=(o,v)=>{o.x+=(v-o.x)*k};
  ease(p.lL.rotation,lL);ease(p.lR.rotation,lR);ease(p.kL.rotation,kL);ease(p.kR.rotation,kR);ease(p.aL.rotation,aL);ease(p.aR.rotation,aR);ease(p.eL.rotation,eL);ease(p.eR.rotation,eR);ease(p.body.rotation,lean);
- p.body.position.y+=(by-p.body.position.y)*k;p.head.rotation.y+=(hy-p.head.rotation.y)*k*.5;p.head.rotation.x+=((P.anim==='cook'||P.anim==='fm'?.3:0)-p.head.rotation.x)*k*.5;
+ p.body.position.y+=(by-p.body.position.y)*k;p.head.rotation.y+=(hy-p.head.rotation.y)*k*.5;p.head.rotation.x+=((P.anim==='cook'||P.anim==='fm'?.3:0)-p.head.rotation.x)*k*.5;}
  // npcs
- const gp=guide.h.p;gp.aL.rotation.x=-.15+Math.sin(t*1.5)*.04;gp.head.rotation.y=Math.sin(t*.4)*.4;gp.body.rotation.y=Math.sin(t*.25)*.15;shopO.keeper.p.head.rotation.y=Math.sin(t*.5+1)*.35;shopO.keeper.p.aR.rotation.x=-.3+Math.sin(t*1.2)*.1;
+ if(guide.h.mixer)guide.h.mixer.update(dt);else{const gp=guide.h.p;gp.aL.rotation.x=-.15+Math.sin(t*1.5)*.04;gp.head.rotation.y=Math.sin(t*.4)*.4;gp.body.rotation.y=Math.sin(t*.25)*.15}
+ if(shopO.keeper.mixer)shopO.keeper.mixer.update(dt);else{shopO.keeper.p.head.rotation.y=Math.sin(t*.5+1)*.35;shopO.keeper.p.aR.rotation.x=-.3+Math.sin(t*1.2)*.1}
  for(const c of chickens){if(c.wait>0){c.wait-=dt;c.hd.rotation.x=Math.max(0,Math.sin(t*6+c.x))*.8}else{const dx=c.tx-c.x,dz=c.tz-c.z,d=Math.hypot(dx,dz);
   if(d<.03){c.wait=1+Math.random()*4;const ni=Math.floor(c.x)+((Math.random()*3)|0)-1,nj=Math.floor(c.z)+((Math.random()*3)|0)-1;if(ni>=PEN.i0&&ni<=PEN.i1&&nj>=PEN.j0&&nj<=PEN.j1&&!blk[ix(ni,nj)]){c.tx=ni+.2+Math.random()*.6;c.tz=nj+.2+Math.random()*.6}}
   else{const s=Math.min(d,1.1*dt);c.x+=dx/d*s;c.z+=dz/d*s;c.g.rotation.y=Math.atan2(dx,dz);c.hd.rotation.x=0}}

@@ -114,6 +114,8 @@ def prop(kind):
         P += [C.limb('#7a5a32', (0, 0, -.1), (0, -1.1, .6), .016, .006, seg=5), C.cyl('#555555', (0, -.05, .0), .03, .03, .03, seg=8, rot=(0, D(90), 0))]
     elif kind == 'pan':
         P += [C.limb('#3a3a3c', (0, 0, 0), (0, -.25, .0), .012, .012, seg=5), C.cyl('#2e2e30', (0, -.38, .0), .13, .11, .04, seg=10), C.cyl('#c8784a', (0, -.38, .02), .09, .09, .01, seg=8)]
+    elif kind == 'pot':
+        P += [C.cyl('#7a5a32', (0, -.28, -.05), .16, .16, .34, seg=8, rot=(0, D(90), 0), jit=.1), C.box('#5a4026', (0, -.28, -.2), (.34, .3, .03)), C.limb('#c8b890', (0, -.06, 0), (0, -.22, .1), .008, .008, seg=4)]
     elif kind == 'tinderbox':
         P += [C.box('#5a4a3a', (0, -.04, 0), (.06, .04, .04))]
     return C.model('prop_' + kind, P)
@@ -140,41 +142,49 @@ def mirror(pose):
     return out
 
 def ANIMS():
-    relax = {'upper_arm.L': (0, 0, -6), 'upper_arm.R': (0, 0, 6), 'forearm.L': (-8, 0, 0), 'forearm.R': (-8, 0, 0)}
-    walkA = {'thigh.L': (-28, 0, 0), 'shin.L': (8, 0, 0), 'foot.L': (12, 0, 0), 'thigh.R': (24, 0, 0), 'shin.R': (38, 0, 0), 'foot.R': (-10, 0, 0),
-             'upper_arm.L': (22, 0, -6), 'upper_arm.R': (-24, 0, 6), 'forearm.L': (-10, 0, 0), 'forearm.R': (-28, 0, 0), 'spine': (4, 0, -4), 'chest': (0, 0, 6), '_z': 0.0}
-    walkP = {'thigh.L': (-6, 0, 0), 'shin.L': (4, 0, 0), 'thigh.R': (2, 0, 0), 'shin.R': (52, 0, 0), 'foot.R': (-18, 0, 0), 'upper_arm.L': (6, 0, -6), 'upper_arm.R': (-6, 0, 6),
-             'forearm.L': (-14, 0, 0), 'forearm.R': (-16, 0, 0), 'spine': (4, 0, 0), '_z': .025}
+    relax = {'upper_arm.L': (2, 0, -6), 'upper_arm.R': (2, 0, 6), 'forearm.L': (-10, 0, 0), 'forearm.R': (-10, 0, 0)}
+    # walk: contact (A), passing (P); mirrored for the other foot. Elbows bend on the forward swing.
+    walkA = {'thigh.L': (-30, 0, 0), 'shin.L': (6, 0, 0), 'foot.L': (14, 0, 0), 'thigh.R': (24, 0, 0), 'shin.R': (34, 0, 0), 'foot.R': (-14, 0, 0),
+             'upper_arm.L': (26, 0, -6), 'upper_arm.R': (-30, 0, 6), 'forearm.L': (-12, 0, 0), 'forearm.R': (-42, 0, 0),
+             'hips': (0, 0, 5), 'spine': (5, 0, -3), 'chest': (0, 0, 8), 'head': (-2, 0, -8), '_z': 0.0}
+    walkD = dict(walkA, **{'thigh.L': (-22, 0, 0), 'shin.L': (14, 0, 0), '_z': -.018})
+    walkP = {'thigh.L': (-4, 0, 0), 'shin.L': (6, 0, 0), 'thigh.R': (-4, 0, 0), 'shin.R': (58, 0, 0), 'foot.R': (-20, 0, 0),
+             'upper_arm.L': (4, 0, -6), 'upper_arm.R': (-6, 0, 6), 'forearm.L': (-18, 0, 0), 'forearm.R': (-22, 0, 0), 'spine': (5, 0, 0), 'chest': (0, 0, 0), 'head': (-2, 0, 0), '_z': .022}
     A = {}
-    A['idle'] = (48, [(0, dict(relax, chest=(0, 0, 0), head=(0, 0, 0))), (24, dict(relax, chest=(-2, 0, 0), head=(2, 0, 4), **{'upper_arm.L': (2, 0, -7), 'upper_arm.R': (2, 0, 7)})), (48, dict(relax, chest=(0, 0, 0), head=(0, 0, 0)))])
-    A['walk'] = (24, [(0, walkA), (6, walkP), (12, mirror(walkA)), (18, mirror(walkP)), (24, walkA)])
-    # chop: wind up overhead behind, strike forward-down, recoil
-    up = {'upper_arm.R': (-150, 0, 18), 'forearm.R': (-50, 0, 0), 'hand.R': (-20, 0, 0), 'upper_arm.L': (-14, 0, -10), 'forearm.L': (-30, 0, 0), 'spine': (-4, 0, 14), 'chest': (-6, 0, 14), 'head': (4, 0, -12),
-          'thigh.L': (-14, 0, 0), 'shin.L': (14, 0, 0), 'thigh.R': (8, 0, 0), 'shin.R': (6, 0, 0)}
-    hit = {'upper_arm.R': (-62, 0, 8), 'forearm.R': (-14, 0, 0), 'hand.R': (70, 0, 0), 'upper_arm.L': (8, 0, -10), 'forearm.L': (-24, 0, 0), 'spine': (10, 0, -10), 'chest': (10, 0, -16), 'head': (-4, 0, 10),
-           'thigh.L': (-18, 0, 0), 'shin.L': (20, 0, 0), 'thigh.R': (10, 0, 0), 'shin.R': (10, 0, 0), '_z': -.02}
-    A['chop'] = (24, [(0, up), (9, up), (13, hit), (17, hit), (24, up)])
-    # mine: two-handed pick, high overhead then a heavy downward strike with a bend at the knees
+    A['idle'] = (72, [(0, dict(relax, hips=(0, 0, 0), chest=(0, 0, 0), head=(0, 0, 0))),
+                      (24, dict(relax, hips=(0, 2, 2), spine=(0, -2, 0), chest=(-2, 0, -2), head=(2, 0, 6), **{'upper_arm.L': (4, 0, -7), 'upper_arm.R': (0, 0, 8)})),
+                      (48, dict(relax, hips=(0, -2, -2), spine=(0, 2, 0), chest=(-1, 0, 2), head=(0, 0, -5), **{'upper_arm.L': (0, 0, -8), 'upper_arm.R': (4, 0, 7)})),
+                      (72, dict(relax, hips=(0, 0, 0), chest=(0, 0, 0), head=(0, 0, 0)))])
+    A['walk'] = (24, [(0, walkA), (3, walkD), (6, walkP), (12, mirror(walkA)), (15, mirror(walkD)), (18, mirror(walkP)), (24, walkA)])
+    # chop: anticipation, wind-up overhead, fast strike, follow-through, recover
+    up = {'upper_arm.R': (-150, 0, 18), 'forearm.R': (-50, 0, 0), 'hand.R': (-20, 0, 0), 'upper_arm.L': (-34, 0, -10), 'forearm.L': (-62, 0, 0),
+          'spine': (-4, 0, 14), 'chest': (-6, 0, 16), 'head': (4, 0, -12), 'thigh.L': (-14, 0, 0), 'shin.L': (14, 0, 0), 'thigh.R': (8, 0, 0), 'shin.R': (6, 0, 0)}
+    up2 = dict(up, **{'upper_arm.R': (-162, 0, 20), 'chest': (-9, 0, 20), 'spine': (-6, 0, 16)})
+    hit = {'upper_arm.R': (-62, 0, 8), 'forearm.R': (-14, 0, 0), 'hand.R': (38, 0, 0), 'upper_arm.L': (14, 0, -12), 'forearm.L': (-22, 0, 0),
+           'spine': (10, 0, -10), 'chest': (10, 0, -18), 'head': (-4, 0, 10), 'thigh.L': (-18, 0, 0), 'shin.L': (20, 0, 0), 'thigh.R': (10, 0, 0), 'shin.R': (10, 0, 0), '_z': -.02}
+    thru = dict(hit, **{'upper_arm.R': (-52, 0, 4), 'hand.R': (46, 0, 0), 'chest': (12, 0, -22), '_z': -.03})
+    A['chop'] = (24, [(0, up), (7, up2), (11, hit), (14, thru), (18, hit), (24, up)])
     mu = {'upper_arm.R': (-165, 0, 10), 'forearm.R': (-40, 0, 0), 'upper_arm.L': (-160, 0, -16), 'forearm.L': (-55, 0, 0), 'spine': (-8, 0, 0), 'chest': (-8, 0, 0), 'head': (6, 0, 0),
           'thigh.L': (-16, 0, 0), 'shin.L': (16, 0, 0), 'thigh.R': (10, 0, 0), 'shin.R': (8, 0, 0)}
+    mu2 = dict(mu, **{'upper_arm.R': (-172, 0, 10), 'upper_arm.L': (-168, 0, -16), 'chest': (-12, 0, 0)})
     mh = {'upper_arm.R': (-48, 0, 10), 'forearm.R': (-20, 0, 0), 'upper_arm.L': (-52, 0, -24), 'forearm.L': (-34, 0, 0), 'spine': (18, 0, 0), 'chest': (16, 0, 0), 'head': (-8, 0, 0),
           'thigh.L': (-30, 0, 0), 'shin.L': (40, 0, 0), 'thigh.R': (-6, 0, 0), 'shin.R': (30, 0, 0), '_z': -.07}
-    A['mine'] = (24, [(0, mu), (8, mu), (12, mh), (17, mh), (24, mu)])
-    # fish (net): hold the net out over the water, gentle dips
+    mh2 = dict(mh, **{'spine': (20, 0, 0), 'chest': (18, 0, 0), '_z': -.08})
+    A['mine'] = (24, [(0, mu), (7, mu2), (11, mh), (14, mh2), (18, mh), (24, mu)])
     fa = {'upper_arm.R': (-62, 0, 6), 'forearm.R': (-30, 0, 0), 'hand.R': (95, 0, 0), 'upper_arm.L': (-48, 0, -20), 'forearm.L': (-50, 0, 0), 'spine': (8, 0, 0), 'chest': (6, 0, 0), 'head': (8, 0, 0),
           'thigh.L': (-10, 0, 0), 'shin.L': (12, 0, 0), 'thigh.R': (6, 0, 0), 'shin.R': (6, 0, 0)}
     fb = dict(fa, **{'upper_arm.R': (-54, 0, 6), 'hand.R': (105, 0, 0), 'upper_arm.L': (-40, 0, -20), 'spine': (12, 0, 0)})
-    A['fish'] = (48, [(0, fa), (24, fb), (48, fa)])
-    # cook: crouched slightly over the fire/range, pan forward, shake it
+    fscoop = dict(fa, **{'upper_arm.R': (-68, 0, 6), 'hand.R': (88, 0, 0), 'spine': (2, 0, 0), 'chest': (0, 0, 0)})
+    A['fish'] = (60, [(0, fa), (18, fb), (34, fa), (44, fscoop), (52, fscoop), (60, fa)])
     ca = {'upper_arm.R': (-52, 0, 10), 'forearm.R': (-48, 0, 0), 'hand.R': (62, 0, 0), 'upper_arm.L': (-40, 0, -14), 'forearm.L': (-60, 0, 0), 'spine': (14, 0, 0), 'chest': (8, 0, 0), 'head': (16, 0, 0),
           'thigh.L': (-22, 0, 0), 'shin.L': (30, 0, 0), 'thigh.R': (-22, 0, 0), 'shin.R': (30, 0, 0), '_z': -.04}
     cb = dict(ca, **{'upper_arm.R': (-46, 0, 14), 'forearm.R': (-54, 0, 0), 'hand.R': (68, 0, 0)})
-    A['cook'] = (24, [(0, ca), (6, cb), (12, ca), (18, cb), (24, ca)])
-    # firemaking: kneel on the right knee, strike the tinderbox over the logs
+    flip = dict(ca, **{'upper_arm.R': (-66, 0, 10), 'forearm.R': (-62, 0, 0), 'hand.R': (50, 0, 0), 'head': (8, 0, 0)})
+    A['cook'] = (36, [(0, ca), (6, cb), (12, ca), (18, cb), (24, flip), (28, ca), (36, ca)])
     ka = {'thigh.L': (-85, 0, 0), 'shin.L': (82, 0, 0), 'foot.L': (4, 0, 0), 'thigh.R': (-8, 0, 0), 'shin.R': (96, 0, 0), 'foot.R': (-40, 0, 0),
           'spine': (14, 0, 0), 'chest': (10, 0, 0), 'head': (18, 0, 0), 'upper_arm.R': (-46, 0, 8), 'forearm.R': (-56, 0, 0), 'upper_arm.L': (-46, 0, -8), 'forearm.L': (-56, 0, 0), '_z': -.44}
-    kb = dict(ka, **{'upper_arm.R': (-34, 0, 4), 'forearm.R': (-44, 0, 0), 'upper_arm.L': (-50, 0, -10)})
-    A['firemaking'] = (24, [(0, ka), (5, kb), (10, ka), (15, kb), (24, ka)])
+    kb = dict(ka, **{'upper_arm.R': (-30, 0, 2), 'forearm.R': (-40, 0, 0), 'upper_arm.L': (-50, 0, -10)})
+    A['firemaking'] = (24, [(0, ka), (4, kb), (8, ka), (12, kb), (24, ka)])
     return A
 
 def apply_anim(arm, k, name, length, keys):

@@ -62,3 +62,14 @@ Notes for when we get there:
 - Travel that "keeps going while closed" doesn't need a server: store the start time and route, and on reopen work out where you are and what you met on the way.
 - **Notifications while the game is closed** do need more than a web page: a push service (small server + service worker), or wrapping the game as an app. Worth deciding before building travel.
 - Travel time and encounter odds belong in data tables (`js/data.js`), so they can be tuned without touching code.
+
+## Models (Blender)
+
+Everything you see in the world is made in Blender by scripts in `blender/` and exported to `assets/models/*.glb`:
+
+- `ashvale_classic.py`: the old-school look (per-face vertex colours, flat shading), trees, rocks, cottages
+- `ashvale_heroes.py`: the adult low-poly characters (adventurer, Old Fennick, Mara)
+- `ashvale_rig.py`: 17-bone rig and the animations (idle, walk, chop, mine, fish, cook, firemaking)
+- `ashvale_export.py`: exports everything in game units. Run `python3 blender/ashvale_export.py` (needs `pip install bpy`)
+
+`js/assets.js` loads the models before the world is built. If a model is missing (or you open the game from `file://`, or add `?noassets`), the old code-built version is used instead, which is also what the smoke test exercises.
