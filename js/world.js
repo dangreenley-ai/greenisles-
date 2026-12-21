@@ -250,11 +250,22 @@ function fenceRing(i0,j0,i1,j1,gate){const ring=[];for(let i=i0;i<=i1;i++){ring.
 
 /* ---------- player ---------- */
 const P={x:SPAWN[0]+.5,z:SPAWN[1]+.5,i:SPAWN[0],j:SPAWN[1],path:[],rot:0,face:0,pending:null,action:null,anim:'idle',moving:false};
+/* smithy by the west road: furnace (mouth facing the road) and anvil, with coal and a water barrel */
+let furnaceO,anvilO;
+{let fm=A('furnace');if(!fm){fm=new THREE.Group();const b=box(1,1.1,1,0x6d6a64);b.position.y=.55;const c=box(.4,1,.4,0x5d5a54);c.position.set(0,1.5,-.2);fm.add(b,c)}
+ const mouth=new THREE.Mesh(new THREE.PlaneGeometry(.34,.22),new THREE.MeshBasicMaterial({color:0xff7a2a}));mouth.position.set(0,.36,.57);fm.add(mouth);
+ furnaceO=place({kind:'furnace',n:'Furnace',mesh:fm,hit:hitbox(1.6),glow:mouth},22,31);
+ let am=A('anvil');if(!am){am=new THREE.Group();const s=cyl(.2,.23,.34,7,0x6a4a2c);s.position.y=.17;const t=box(.4,.12,.17,0x55575b);t.position.y=.56;am.add(s,t)}
+ const ag=new THREE.Group();am.rotation.y=Math.PI/2;ag.add(am);
+ anvilO=place({kind:'anvil',n:'Anvil',mesh:ag,hit:hitbox(.9)},24,31);
+ deco('Crate','A crate heaped with coal for the furnace.',20,31,box(.56,.56,.56,0x3a3a3a));
+ deco('Barrel','Quenching water.',25,30,cyl(.22,.24,.56,8,0x7a5230))}
+
 const pl=npc('adventurer')||human({shirt:0x2f5a9a,legs:0x5a4a3a,hair:0x5a3a1c,skin:0xf0c49a});scene.add(pl.g);P.parts=pl.p;P.rig=pl.mixer?pl:null;
 
 /* held tools: built along +z from the hand */
 const WIRE=new THREE.MeshBasicMaterial({color:0xd8d0b0,wireframe:true});
-const PROP={axe:'prop_axe',pick:'prop_pickaxe',net:'prop_net',rod:'prop_rod',pot:'prop_pot',pan:'prop_pan',tinderbox:'prop_tinderbox'};
+const PROP={hammer:'prop_hammer',axe:'prop_axe',pick:'prop_pickaxe',net:'prop_net',rod:'prop_rod',pot:'prop_pot',pan:'prop_pan',tinderbox:'prop_tinderbox'};
 function setTool(k,tier){if(P.rig){if(P.prop){P.prop.parent&&P.prop.parent.remove(P.prop);P.prop=null}const pr=k&&A(PROP[k]);if(pr){attachProp(P.rig,pr);P.prop=pr}return}
  const t=P.parts.tool;while(t.children.length)t.remove(t.children[0]);if(!k)return;
  const hc=TCOL[tier||0];

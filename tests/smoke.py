@@ -28,6 +28,14 @@ for(let q=0;q<6;q++)addItem('raw_shrimps');cookNearest();await go();for(let n=0;
 interact(objs.find(o=>o.kind==='shop'),'Trade');await go();await w(100);out.push(['shop opens',!$('modal').hidden]);
 const c0=S.coins;slotTap(S.inv.findIndex(Boolean));out.push(['selling',S.coins>=c0]);
 S.coins=500;renderShop();$('mb').querySelector('[data-buy="axe"]').click();out.push(['buying',S.tools.axe===1]);
+for(let q=0;q<3;q++){addItem('copper_ore');addItem('tin_ore')}
+interact(furnaceO,'Smelt');await go();await w(100);out.push(['furnace opens',mode==='smelt']);
+$('mb').querySelector('[data-q="All"]').click();$('mb').querySelector('[data-sm="bronze_bar"]').click();for(let n=0;n<14;n++)tick();
+out.push(['smelting bronze',S.inv.filter(i=>i==='bronze_bar').length===3&&S.xp.smith>0]);
+interact(anvilO,'Smith');await go();await w(100);out.push(['anvil opens',mode==='smith']);
+$('mb').querySelector('[data-q="1"]').click();$('mb').querySelector('[data-mk="bronze_dagger"]').click();for(let n=0;n<8;n++)tick();
+out.push(['smithing a dagger',S.inv.includes('bronze_dagger')&&S.inv.filter(i=>i==='bronze_bar').length===2]);
+S.xp.wc=1e4;addItem('steel_axe');slotTap(S.inv.indexOf('steel_axe'));out.push(['wielding a smithed axe',S.tools.axe===2&&!S.inv.includes('steel_axe')]);
 interact(objs.find(o=>o.kind==='bank'),'Bank');await go();await w(100);$('dep').click();out.push(['banking',Object.keys(S.bank).length>0&&!S.inv.some(Boolean)]);
 return out}"""
 

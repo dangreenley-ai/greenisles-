@@ -13,7 +13,9 @@ Opening `index.html` directly also works. On a phone on the same Wi-Fi, use your
 
 ## What's in it
 
-- **Skills:** Woodcutting, Firemaking, Fishing, Cooking, Mining (OSRS XP curve, 0.6 s game ticks)
+- **Skills:** Woodcutting, Firemaking, Fishing, Cooking, Mining, Smithing (OSRS XP curve, 0.6 s game ticks)
+- **Smithing:** the smithy by the west road. Smelt bars at the furnace (bronze = copper + tin, iron sometimes fails, steel = iron + 2 coal), then hammer them into daggers, axes, pickaxes, swords, shields and platebodies at the anvil (`METALS`, `BARS`, `GEAR` in data.js). A smithed axe or pickaxe goes on your tool belt when you tap it, if it beats what you have.
+- **Day and night:** a 20-minute day (`js/daynight.js`). The sun moves and turns orange at dusk, a moon lights the night, stars come out, and lamps, fires, the range and the furnace glow. Can be switched off in Options; add `?t=21` to the address to pin the hour while testing.
 - **Felling:** chop a tree with level side swings until it topples (`fell` cuts in `TREES`), then chop the trunk into logs with overhead swings (`logs` range); the stump grows back. Trees hinge at the cut height (`CUT` in world.js, matches the stump top), slide off the stump as they fall, and the part below the cut is clipped away. After the fall the player walks beside the middle of the trunk (`trunkSpot` in game.js)
 - **World:** a 64×64 tile valley: village and pond in the middle, woods (NW), oaks on a hill (N), lake with willows and fishing spots (E), mine (SW), cabbage farm and chicken pen
 - **Village:** bank chest, Mara's tool stall (sells axe/pickaxe tiers up to rune, fly rod, lobster pot; buys everything), range, Old Fennick with tips

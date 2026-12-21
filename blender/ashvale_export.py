@@ -99,6 +99,32 @@ def range_():
         for r in range(3): P.append(box(THATCH if r % 2 else '#98763a', (s*(.25 + r*.5), 0, 2.25 - r*.22), (.6, 3.1, .14), rot=(0, s*D(24), 0), jit=.1))
     return P
 
+def furnace():
+    """Stone smelting furnace, mouth facing -Y (south in the game), chimney at the back, bellows on the left."""
+    P = []
+    for r in range(4):           # rough coursed stone, staggered
+        for k in range(4):
+            x = -.45 + k * .3 + (r % 2) * .15
+            if x > .5: continue
+            for y, ry in ((-.48, 0), (.48, 0)): P.append(box(STONE if (k + r) % 3 else '#7d776c', (x, y, .14 + r * .26), (.3, .1, .26), jit=.1))
+        for s_ in (-1, 1): P.append(box(STONE if r % 2 else '#7d776c', (s_ * .52, 0, .14 + r * .26), (.1, 1.0, .26), jit=.1))
+    P += [box('#6d6a64', (0, 0, .5), (.96, .9, 1.0), jit=.06),                       # core
+          box('#7a756c', (0, 0, 1.1), (1.16, 1.08, .12), jit=.06), box('#6d6a64', (0, .05, 1.28), (.86, .8, .24), jit=.08),
+          box('#5d5a54', (0, .22, 1.8), (.38, .38, .9), jit=.08), box('#3a3836', (0, .22, 2.26), (.44, .44, .06), jit=.04),
+          box('#1a1210', (0, -.53, .42), (.46, .04, .42), jit=0),                      # mouth
+          box('#ff6a1a', (0, -.545, .36), (.36, .02, .24), jit=.08), box('#ffc24a', (0, -.55, .32), (.2, .02, .1), jit=.05),
+          box('#8e887c', (0, -.56, .66), (.58, .1, .1), jit=.06),                      # lintel
+          box(WOOD, (-.78, -.1, .3), (.34, .5, .1), rot=(0, D(10), 0)), box('#7a5a3a', (-.78, -.1, .36), (.3, .46, .12), jit=.08),
+          box(WOOD, (-.74, -.4, .32), (.06, .3, .04), rot=(0, 0, D(10)))]
+    return P
+
+def anvil():
+    """Anvil on a wooden block. Long axis (horn) along X; the face is ~.6 up."""
+    I, I2 = '#45464a', '#56585c'
+    return [cyl(WOOD, (0, 0, .17), .2, .23, .34, seg=7, jit=.08), cyl('#d8b27a', (0, 0, .345), .17, .17, .01, seg=7, jit=.04),
+            box(I, (0, 0, .39), (.26, .18, .08), jit=.03), box(I, (0, 0, .47), (.14, .11, .1), jit=.03), box(I2, (-.02, 0, .56), (.4, .17, .09), jit=.02),
+            cyl(I2, (.27, 0, .565), .065, .005, .2, seg=6, rot=(0, D(90), 0), jit=.02), box(I, (-.24, 0, .55), (.08, .13, .07), jit=.02)]
+
 def lamp():
     return [cyl('#333336', (0, 0, .85), .05, .07, 1.7, seg=6), cyl('#333336', (0, 0, .05), .13, .15, .1, seg=6), box('#333336', (.12, 0, 1.62), (.3, .04, .04)),
             box('#ffd27a', (.26, 0, 1.5), (.16, .16, .2), jit=0), cyl('#333336', (.26, 0, 1.65), .13, 0, .1, seg=4, rot=(0, 0, math.pi/4))]
@@ -146,7 +172,7 @@ STATIC = {
     'tree_tree': lambda: C.tree('tree'), 'tree_oak': lambda: C.tree('oak'), 'tree_willow': lambda: C.tree('willow'), 'tree_pine': lambda: C.tree('pine'), 'stump': stump,
     'rock_empty': lambda: C.rock(None), 'cottage': cottage, 'bank_hall': bank_hall, 'chest': chest, 'stall': stall, 'well': well, 'range': range_,
     'lamp': lamp, 'barrel': barrel, 'crate': crate, 'woodpile': woodpile, 'coop': coop, 'scarecrow': scarecrow, 'signpost': signpost, 'chicken': chicken,
-    'fence_post': fence_post, 'fence_rail': fence_rail}
+    'fence_post': fence_post, 'fence_rail': fence_rail, 'furnace': furnace, 'anvil': anvil}
 
 def gltf_export(path, objs, anim=False):
     for o in bpy.context.scene.objects: o.select_set(o in objs)
@@ -172,7 +198,7 @@ def export_all():
     for kind in ('copper', 'tin', 'iron', 'coal'):
         if only and 'rock_' + kind not in only: continue
         C.reset(); C.R.seed(4); o = C.model('rock_' + kind, C.rock(kind)); C.color_ore(o, kind); p = os.path.join(OUT, 'rock_' + kind + '.glb'); gltf_export(p, [o]); report['rock_' + kind] = glb_summary(p)
-    for kind in ('axe', 'pickaxe', 'net', 'rod', 'pot', 'pan', 'tinderbox'):
+    for kind in ('axe', 'pickaxe', 'net', 'rod', 'pot', 'pan', 'tinderbox', 'hammer'):
         if only and 'prop_' + kind not in only: continue
         C.reset(); o = RG.prop(kind); p = os.path.join(OUT, 'prop_' + kind + '.glb'); gltf_export(p, [o]); report['prop_' + kind] = glb_summary(p)
     for nm, c in [('adventurer', Hh.ADVENTURER), ('fennick', Hh.FENNICK), ('mara', Hh.MARA)]:

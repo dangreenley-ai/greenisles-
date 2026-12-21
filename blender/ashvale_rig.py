@@ -116,6 +116,9 @@ def prop(kind):
         P += [C.limb('#3a3a3c', (0, 0, 0), (0, -.25, .0), .012, .012, seg=5), C.cyl('#2e2e30', (0, -.38, .0), .13, .11, .04, seg=10), C.cyl('#c8784a', (0, -.38, .02), .09, .09, .01, seg=8)]
     elif kind == 'pot':
         P += [C.cyl('#7a5a32', (0, -.28, -.05), .16, .16, .34, seg=8, rot=(0, D(90), 0), jit=.1), C.box('#5a4026', (0, -.28, -.2), (.34, .3, .03)), C.limb('#c8b890', (0, -.06, 0), (0, -.22, .1), .008, .008, seg=4)]
+    elif kind == 'hammer':  # striking face along prop +Z
+        P += [C.limb('#6a4a2c', (0, .03, 0), (0, -.32, 0), .013, .012, seg=6), C.box('#4a4b4f', (0, -.3, .0), (.05, .05, .13), jit=.02),
+              C.box('#5a5c60', (0, -.3, .07), (.055, .055, .02), jit=0)]
     elif kind == 'tinderbox':
         P += [C.box('#5a4a3a', (0, -.04, 0), (.06, .04, .04))]
     return C.model('prop_' + kind, P)
@@ -250,10 +253,22 @@ def TOOL_ANIMS():
                 (26, top, *at(-.15, 1.66, .5, .65)),
                 (29, top, *at(-.04, 1.77, .9, -.04))]
     T['buck'] = (29, 'axe', overhead(V((-.05, -.98, .36)), 1))
+    # smithing: one-handed hammer blows on an anvil face ~.7 up and ~.8 in front (the game steps the player in a little); left hand steadies the work with tongs
+    sm = {'thigh.L': (-16, 0, -5), 'shin.L': (18, 0, 0), 'foot.L': (-2, 0, 0), 'thigh.R': (6, 0, 5), 'shin.R': (14, 0, 0), 'foot.R': (-10, 0, 0),
+          'upper_arm.L': (-34, 0, -2), 'forearm.L': (-58, 0, 14), 'hand.L': (14, 0, 0), 'upper_arm.R': (-120, 0, 12), 'forearm.R': (-60, 0, 0)}
+    s_up = dict(sm, spine=(10, -4, 0), chest=(4, -6, 0), head=(14, 6, 0), _z=-.03)
+    s_hit = dict(sm, spine=(17, 2, 0), chest=(7, 2, 0), head=(12, 0, 0), _z=-.05, **{'upper_arm.R': (-60, 0, 8), 'forearm.R': (-30, 0, 0)})
+    def hm(gy, gz, dy, dz):
+        d = V((0, dy, dz)).normalized(); g = V((-.16, gy, gz)); return g, g + d * .3, V((0, -d.z, d.y))
+    T['smith'] = (29, 'hammer', [(0, s_up, *hm(-.36, 1.24, .45, .9)), (8, s_up, *hm(-.34, 1.30, .35, .95)),
+                                 (11, s_hit, *hm(-.48, 1.08, -.6, .5)), (13, s_hit, *hm(-.52, .86, -.95, -.22)),
+                                 (16, s_hit, *hm(-.50, .94, -.85, .3)), (22, s_up, *hm(-.40, 1.16, -.1, 1)), (29, s_up, *hm(-.36, 1.24, .45, .9))])
+    # smelting: shovel ore into the furnace mouth (no tool), reuse cook-like reach
+
     T['mine'] = (29, 'pickaxe', overhead(V((-.05, -.80, .44)), 0))
     return T
 
-TOOL_LEN = {'axe': .58, 'pickaxe': .52}
+TOOL_LEN = {'hammer': .3, 'axe': .58, 'pickaxe': .52}
 GRIP2 = {'axe': V((0, .16, -.005)), 'pickaxe': V((0, .15, -.005))}  # left hand at the butt, prop local (right hand is at 0)
 
 def tool_matrix(grip, head, edge):
@@ -269,7 +284,7 @@ def apply_tool_anim(arm, k, name, length, tool, keys):
     rel = Tt.inverted() @ Mh @ Matrix.Translation((0, L, 0))       # tool frame -> hand tail frame
     tR = bpy.data.objects.new('ikR', None); sc.collection.objects.link(tR); tR.rotation_mode = 'QUATERNION'
     tL = bpy.data.objects.new('ikL', None); sc.collection.objects.link(tL); tL.parent = tR
-    tL.matrix_parent_inverse = Matrix.Identity(4); tL.location = rel.inverted() @ GRIP2[tool]
+    tL.matrix_parent_inverse = Matrix.Identity(4); tL.location = rel.inverted() @ (GRIP2.get(tool) or V((0, 0, 0)))
     prev = None
     for f, pose, grip, head, edge in keys:
         M = arm.matrix_world @ tool_matrix(grip, grip + (head - grip).normalized() * TOOL_LEN[tool], edge) @ rel
@@ -278,7 +293,7 @@ def apply_tool_anim(arm, k, name, length, tool, keys):
         prev = q; tR.location = loc; tR.rotation_quaternion = q
         tR.keyframe_insert('location', frame=f + 1); tR.keyframe_insert('rotation_quaternion', frame=f + 1)
     ikr = arm.pose.bones['hand.R'].constraints.new('IK'); ikr.target = tR; ikr.chain_count = 3; ikr.use_rotation = True; ikr.orient_weight = 1.0
-    ikl = arm.pose.bones['forearm.L'].constraints.new('IK'); ikl.target = tL; ikl.chain_count = 2
+    if GRIP2.get(tool) is not None: ikl = arm.pose.bones['forearm.L'].constraints.new('IK'); ikl.target = tL; ikl.chain_count = 2
     for o in sc.objects: o.select_set(o == arm)
     bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='POSE')
     bpy.ops.pose.select_all(action='SELECT')

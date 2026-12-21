@@ -5,7 +5,7 @@ const ASSETS = {};
 const MODEL_LIST = ['adventurer', 'fennick', 'mara',
   'tree_tree', 'tree_oak', 'tree_willow', 'tree_pine', 'stump', 'rock_copper', 'rock_tin', 'rock_iron', 'rock_coal', 'rock_empty',
   'cottage', 'bank_hall', 'chest', 'stall', 'well', 'range', 'lamp', 'barrel', 'crate', 'woodpile', 'coop', 'scarecrow', 'signpost', 'chicken',
-  'fence_post', 'fence_rail', 'prop_axe', 'prop_pickaxe', 'prop_net', 'prop_rod', 'prop_pot', 'prop_pan', 'prop_tinderbox'];
+  'fence_post', 'fence_rail', 'furnace', 'anvil', 'prop_hammer', 'prop_axe', 'prop_pickaxe', 'prop_net', 'prop_rod', 'prop_pot', 'prop_pan', 'prop_tinderbox'];
 const CHARACTERS = ['adventurer', 'fennick', 'mara'];
 const SCALE = { adventurer: .85, fennick: .85, mara: .85, chicken: .6, rock_copper: .8, rock_tin: .8, rock_iron: .8, rock_coal: .8, rock_empty: .8 };
 const VCM2 = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -80,7 +80,7 @@ function loadAssets(done) {
 
 // load models, then the scripts that build the world and run the game, in order
 loadAssets(() => {
-  const files = ['js/world.js', 'js/game.js', 'js/main.js'];
+  const files = ['js/world.js', 'js/game.js', 'js/daynight.js', 'js/main.js'];
   const next = () => { const f = files.shift(); if (!f) return; const s = document.createElement('script'); s.src = f; s.onload = next; document.body.appendChild(s) };
   next();
 });

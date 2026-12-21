@@ -38,6 +38,7 @@ function sfx(k){if(!S.snd||!AC)return;try{
  if(k==='chop')tone('square',160,60,.05,.09);
  else if(k==='mine'){tone('triangle',1500,900,.07,.12);tone('triangle',2100,1400,.03,.08,.02)}
  else if(k==='splash')tone('sine',600,180,.06,.22);
+ else if(k==='smith'){tone('square',1800,1700,.05,.06);tone('triangle',2600,2400,.04,.18,.01)}
  else if(k==='fall'){tone('sawtooth',90,40,.09,.45);tone('triangle',180,60,.06,.3,.05)}
  else if(k==='get')tone('triangle',660,990,.05,.12);
  else if(k==='coin'){tone('square',988,988,.03,.06);tone('square',1319,1319,.03,.12,.06)}
@@ -51,8 +52,18 @@ function icon(id){const d=ITEMS[id];if(!d)return'';
  if(d.k==='log')return `<svg viewBox="0 0 32 32"><g transform="rotate(-20 16 16)"><rect x="3" y="11" width="22" height="10" rx="4" fill="${d.c}" stroke="#000" stroke-width="1.4"/><ellipse cx="25" cy="16" rx="3.6" ry="5" fill="${d.c2}" stroke="#000" stroke-width="1.4"/><circle cx="25" cy="16" r="1.6" fill="none" stroke="#000" stroke-opacity=".4"/><path d="M7 14h11M9 18h12" stroke="#000" stroke-opacity=".3"/></g></svg>`;
  if(d.k==='ore')return `<svg viewBox="0 0 32 32"><path d="M5 20 9 9l9-3 9 6 1 10-8 5H10z" fill="${id==='coal'?'#2a2a2a':'#77736b'}" stroke="#000" stroke-width="1.4"/><path d="M11 12l4 2-2 4zM19 11l4 3-3 2zM15 20l5 1-3 3zM9 18l3 1-2 3z" fill="${d.c}"/></svg>`;
  if(d.k==='lob')return `<svg viewBox="0 0 32 32"><ellipse cx="16" cy="18" rx="5" ry="8" fill="${d.c}" stroke="#000" stroke-width="1.3"/><path d="M11 12 6 5l4 1 3 5M21 12l5-7-4 1-3 5M13 26l3 3 3-3" fill="${d.c}" stroke="#000" stroke-width="1.2"/><path d="M12 17h8M12 21h8" stroke="#000" stroke-opacity=".35"/></svg>`;
+ if(d.k==='bar')return `<svg viewBox="0 0 32 32"><path d="M4 22 9 12h14l5 10z" fill="${d.c}" stroke="#000" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 12l2 4h10l2-4M11 16 8 22M21 16l3 6" fill="none" stroke="#000" stroke-opacity=".35"/><path d="M11 14h6" stroke="#fff" stroke-opacity=".5"/></svg>`;
+ if(d.k==='gear')return gearIcon(d.g,d.c);
  return `<svg viewBox="0 0 32 32"><path d="M4 16C9 9 19 9 24 16 19 23 9 23 4 16ZM24 16l5-5v10z" fill="${d.c}" stroke="#000" stroke-width="1.4" stroke-linejoin="round"/><circle cx="9" cy="15" r="1.4" fill="#000"/><path d="M14 12q2 4 0 8" fill="none" stroke="#000" stroke-opacity=".3"/></svg>`}
+function gearIcon(g,c){const W='stroke="#000" stroke-width="1.3" stroke-linejoin="round"',H='#6a4520';
+ if(g==='dagger')return `<svg viewBox="0 0 32 32"><path d="M17 4l3 3-9 13-2-2z" fill="${c}" ${W}/><path d="M7 17l8 8" stroke="#000" stroke-width="3"/><path d="M6 24l3 3" stroke="${H}" stroke-width="3" stroke-linecap="round"/></svg>`;
+ if(g==='sword')return `<svg viewBox="0 0 32 32"><path d="M26 3l3 3-16 16-3-3z" fill="${c}" ${W}/><path d="M7 16l9 9" stroke="#000" stroke-width="3"/><path d="M5 25l3 3" stroke="${H}" stroke-width="3" stroke-linecap="round"/></svg>`;
+ if(g==='axe')return `<svg viewBox="0 0 32 32"><path d="M9 28 21 8" stroke="${H}" stroke-width="3" stroke-linecap="round"/><path d="M17 6c4-2 9 0 10 4l-7 3z" fill="${c}" ${W}/></svg>`;
+ if(g==='pickaxe')return `<svg viewBox="0 0 32 32"><path d="M10 28 21 10" stroke="${H}" stroke-width="3" stroke-linecap="round"/><path d="M6 10q12-8 22 4l-3 1Q17 8 8 12z" fill="${c}" ${W}/></svg>`;
+ if(g==='shield')return `<svg viewBox="0 0 32 32"><path d="M6 6h20v12q0 7-10 11Q6 25 6 18z" fill="${c}" ${W}/><path d="M16 7v21M7 14h18" stroke="#000" stroke-opacity=".3"/></svg>`;
+ return `<svg viewBox="0 0 32 32"><path d="M10 4l6 3 6-3 6 5-3 4v15H7V13L4 9z" fill="${c}" ${W}/><path d="M16 7v21M10 16h12" stroke="#000" stroke-opacity=".3"/></svg>`}
 const SKI={
+ smith:'<svg viewBox="0 0 32 32"><path d="M4 14h20q0 5-6 6v4h4v3H8v-3h4v-4q-6-1-8-6z" fill="#55575b" stroke="#000"/><path d="M24 14h5q-1 3-5 3" fill="#55575b" stroke="#000"/><path d="M20 3l6 6" stroke="#6a4520" stroke-width="2.4" stroke-linecap="round"/><rect x="13" y="2" width="9" height="5" rx="1" transform="rotate(45 17 4)" fill="#8a8a92" stroke="#000"/></svg>',
  wc:'<svg viewBox="0 0 32 32"><path d="M9 28 21 8" stroke="#6a4520" stroke-width="3" stroke-linecap="round"/><path d="M17 6c4-2 9 0 10 4l-7 3z" fill="#b0b0b8" stroke="#000"/></svg>',
  fm:'<svg viewBox="0 0 32 32"><path d="M16 4c2 6 9 9 7 17a7 7 0 0 1-14 0c0-5 4-6 4-11 2 2 2 4 3 5 1-4 0-7 0-11z" fill="#ff7a1a" stroke="#000"/><path d="M16 16c1 3 4 4 3 8a3 3 0 0 1-6 0c0-2 2-3 3-8z" fill="#ffd23a"/></svg>',
  fish:'<svg viewBox="0 0 32 32"><path d="M3 16C8 8 19 8 24 16 19 24 8 24 3 16ZM24 16l6-6v12z" fill="#5a9ad8" stroke="#000" stroke-linejoin="round"/><circle cx="9" cy="15" r="1.6"/></svg>',
@@ -66,12 +77,13 @@ function renderInv(){
  $('belt').innerHTML='Tool belt: '+bt.join(' · ');
  $('inv').innerHTML=S.inv.map((id,k)=>`<button class="slot" data-s="${k}" aria-label="${id?esc(ITEMS[id].n):'Empty slot'}">${id?icon(id):''}</button>`).join('');
  $('cn').textContent=S.coins.toLocaleString();
- if(mode==='bank')renderBank();if(mode==='shop')renderShop()}
+ if(mode==='bank')renderBank();if(mode==='shop')renderShop();if(mode==='smelt')renderSmelt();if(mode==='smith')renderSmith()}
 function renderSkills(){let tot=0,txp=0;
  $('skl').innerHTML=SK.map(([k,n])=>{const x=S.xp[k],l=lvl(x);tot+=l;txp+=x;const a=XPT[l],b=XPT[l+1]||x,pc=l>=99?100:Math.floor((x-a)/(b-a)*100);
   return `<div class="sk">${SKI[k]}<span>${n}</span><span class="lv">${l}</span><div class="bar"><i style="width:${pc}%"></i></div><small>${Math.floor(x).toLocaleString()} xp${l<99?' · '+(b-Math.floor(x)).toLocaleString()+' to go':''}</small></div>`}).join('');
  $('tot').innerHTML=`<span>Total level <b>${tot}</b></span><span>Total XP <b>${Math.floor(txp).toLocaleString()}</b></span>`}
-function renderSet(){document.querySelectorAll('[data-rate]').forEach(b=>b.classList.toggle('on',+b.dataset.rate===S.rate));$('snd').textContent='Sound: '+(S.snd?'on':'off')}
+function renderSet(){document.querySelectorAll('[data-rate]').forEach(b=>b.classList.toggle('on',+b.dataset.rate===S.rate));$('snd').textContent='Sound: '+(S.snd?'on':'off');$('dn').textContent='Day & night: '+(S.dn?'on':'off');
+ if(typeof clockText==='function')$('clock').textContent=S.dn?'Time in Ashvale: '+clockText():'Always midday'}
 
 let tab='inv';
 function showTab(t){if(t===tab&&!$('panel').hidden&&!mode){$('panel').hidden=true}else{$('panel').hidden=false;tab=t}
@@ -80,9 +92,11 @@ function showTab(t){if(t===tab&&!$('panel').hidden&&!mode){$('panel').hidden=tru
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
 document.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{S.rate=+b.dataset.rate;dirtyF=true;renderSet();chat('XP rate set to ×'+S.rate+'.','g')});
 $('snd').onclick=()=>{S.snd=!S.snd;dirtyF=true;renderSet()};
+$('dn').onclick=()=>{S.dn=!S.dn;dirtyF=true;renderSet()};
 let rstArm=0;$('rst').onclick=()=>{if(now()-rstArm<4){try{localStorage.removeItem(KEY)}catch(e){}Object.assign(S,JSON.parse(DEF));S.inv=Array(28).fill(null);P.path=[];cancelAction();P.i=SPAWN[0];P.j=SPAWN[1];P.x=P.i+.5;P.z=P.j+.5;dirty();renderSkills();renderSet();chat('Progress reset. Welcome back to Ashvale.','g');$('rst').textContent='Reset progress';rstArm=0}else{rstArm=now();$('rst').textContent='Tap again to confirm'}};
 
 /* modal */
+const MODAL_OF={bank:'bank',shop:'shop',furnace:'smelt',anvil:'smith'};
 function openModal(m){mode=m;$('modal').hidden=false;$('panel').hidden=false;tab='inv';showTab('inv');$('panel').hidden=false;renderInv();layout()}
 function closeModal(){if(!mode)return;mode=null;$('modal').hidden=true}
 $('mx').onclick=closeModal;
@@ -108,19 +122,49 @@ function renderShop(){$('mt').textContent="Mara's tool stall";const t=S.tools,ro
   else if(k==='rod'){pr=80;nm='fly fishing rod';if(S.coins<pr)return;t.rod=true}else{pr=300;nm='lobster pot';if(S.coins<pr)return;t.pot=true}
   S.coins-=pr;sfx('coin');chat(`You buy the ${nm.toLowerCase()}.`,'g');say(shopO.keeper.g,'Use it well!',3);dirty()})}
 
+/* smithing */
+let qmode=1,smMetal=null;
+const cnt=id=>S.inv.filter(v=>v===id).length;
+const canSmelt=id=>Math.min(...Object.entries(BARS[id].ores).map(([o,n])=>Math.floor(cnt(o)/n)));
+function qtyRow(){return `<div class="row"><span style="flex:0 0 auto;font-size:13px;color:var(--dim)">Make</span>${[1,5,'All'].map(v=>`<button class="btn${qmode===v?' on':''}" data-q="${v}">${v}</button>`).join('')}</div>`}
+function bindQty(re){$('mb').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{qmode=b.dataset.q==='All'?'All':+b.dataset.q;re()})}
+function renderSmelt(){$('mt').textContent='Furnace';const l=L('smith');
+ const rows=Object.entries(BARS).map(([id,b])=>{const n=canSmelt(id),need=Object.entries(b.ores).map(([o,q])=>(q>1?q+' × ':'')+ITEMS[o].n.toLowerCase()).join(' + ');
+  return `<div class="it">${icon(id)}<div>${esc(ITEMS[id].n)}<small>${esc(need)} · Smithing ${b.lvl}${id==='iron_bar'?' · sometimes fails':''}${n?` · you can make ${n}`:''}</small></div><button class="btn" data-sm="${id}" ${l<b.lvl||!n?'disabled':''}>Smelt</button></div>`}).join('');
+ $('mb').innerHTML=qtyRow()+`<div class="shop">${rows}</div>`;bindQty(renderSmelt);
+ $('mb').querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{const id=b.dataset.sm;closeModal();startSkill('smelt',furnaceO,id,qmode==='All'?99:qmode)})}
+function renderSmith(){$('mt').textContent='Anvil';const l=L('smith');
+ if(smMetal===null){smMetal=0;METALS.forEach(([m],k)=>{if(cnt(m+'_bar'))smMetal=k})}
+ const [m,mn,,c]=METALS[smMetal],have=cnt(m+'_bar');
+ const tabs=`<div class="row">${METALS.map(([mm,nn],k)=>`<button class="btn${k===smMetal?' on':''}" data-mt="${k}">${nn} (${cnt(mm+'_bar')})</button>`).join('')}</div>`;
+ const rows=GEAR.map(([g,gn,bars])=>{const id=m+'_'+g,s=SMITH[id];return `<div class="it">${icon(id)}<div>${esc(ITEMS[id].n)}<small>${bars} bar${bars>1?'s':''} · Smithing ${s.lvl} · ${s.xp} xp</small></div><button class="btn" data-mk="${id}" ${l<s.lvl||have<bars?'disabled':''}>Make</button></div>`}).join('');
+ $('mb').innerHTML=tabs+qtyRow()+`<div class="shop">${rows}</div>`;bindQty(renderSmith);
+ $('mb').querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{smMetal=+b.dataset.mt;renderSmith()});
+ $('mb').querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{const id=b.dataset.mk;closeModal();startSkill('smith',anvilO,id,qmode==='All'?99:qmode)})}
+function startSkill(k,o,id,n){P.face=Math.atan2(o.i+.5-P.x,o.j+.5-P.z);P.action={k,o,id,left:n,n:0};P.anim=k;setTool(k==='smith'?'hammer':null);
+ setAct(`${k==='smith'?'Smith':'Smelt'} <b>${esc(ITEMS[id].n)}</b>`);chat(k==='smith'?'You begin hammering the metal.':'You feed the ore into the furnace.')}
+function wield(k){const id=S.inv[k],g=SMITH[id],key=g.g==='axe'?'axe':'pick',sk=key==='axe'?'wc':'mine',nm=ITEMS[id].n.toLowerCase();
+ if(g.tier<=S.tools[key])return chat(`Your ${TIER[S.tools[key]].toLowerCase()} ${key==='axe'?'axe':'pickaxe'} is as good or better. Mara will buy this one.`);
+ if(L(sk)<TLV[g.tier])return chat(`You need ${SKN[sk]} level ${TLV[g.tier]} to use the ${nm}.`,'r');
+ S.tools[key]=g.tier;S.inv[k]=null;sfx('get');chat(`You hang the ${nm} on your tool belt.`,'g');dirty()}
+
 /* inventory interaction */
 function slotTap(k){const id=S.inv[k];if(!id)return;
  if(mode==='bank'){let n=0;S.inv.forEach((v,q)=>{if(v===id){S.bank[id]=(S.bank[id]||0)+1;S.inv[q]=null;n++}});sfx('get');dirty();return}
  if(mode==='shop'){const v=ITEMS[id].v;let n=0;S.inv.forEach((x,q)=>{if(x===id&&(smode==='All'||n<1)){S.inv[q]=null;n++}});S.coins+=v*n;sfx('coin');chat(n>1?`You sell ${n} × ${ITEMS[id].n} for ${v*n} coins.`:`You sell ${ITEMS[id].n} for ${v} coin${v===1?'':'s'}.`,'g');dirty();return}
  const op=itemOps(id)[0];itemDo(k,op)}
-function itemOps(id){const d=ITEMS[id];if(FMK[id])return['Light','Drop','Drop all','Examine'];if(COOK[id])return['Cook','Drop','Drop all','Examine'];if(d.k==='fish'||d.k==='lob'){if(id==='burnt_fish')return['Drop','Drop all','Examine'];return['Eat','Drop','Drop all','Examine']}return['Drop','Drop all','Examine']}
+function itemOps(id){const d=ITEMS[id];if(d.k==='gear'&&(d.g==='axe'||d.g==='pickaxe'))return['Wield','Drop','Examine'];if(BARS[id])return['Smith','Drop','Drop all','Examine'];if(ORE_BAR[id])return['Smelt','Drop','Drop all','Examine'];if(FMK[id])return['Light','Drop','Drop all','Examine'];if(COOK[id])return['Cook','Drop','Drop all','Examine'];if(d.k==='fish'||d.k==='lob'){if(id==='burnt_fish')return['Drop','Drop all','Examine'];return['Eat','Drop','Drop all','Examine']}return['Drop','Drop all','Examine']}
 function itemDo(k,op){const id=S.inv[k];if(!id)return;const d=ITEMS[id];
  if(op==='Examine'){chat(d.x+(mode==='shop'?` Mara pays ${d.v} gp.`:''));return}
  if(op==='Drop'){S.inv[k]=null;dirty();return}
  if(op==='Drop all'){S.inv.forEach((v,q)=>{if(v===id)S.inv[q]=null});dirty();return}
  if(op==='Eat'){S.inv[k]=null;chat(`You eat the ${d.n.toLowerCase()}. Delicious.`);dirty();return}
  if(op==='Light')return lightLog(k);
- if(op==='Cook')return cookNearest()}
+ if(op==='Cook')return cookNearest();
+ if(op==='Wield')return wield(k);
+ if(op==='Smith')return interact(anvilO,'Smith');
+ if(op==='Smelt')return interact(furnaceO,'Smelt')}
+const ORE_BAR={copper_ore:1,tin_ore:1,iron_ore:1,coal:1};
 function cookNearest(){const {dist}=bfs(P.i,P.j);let best=null,bd=1e9;for(const o of objs)if(o.kind==='fire'||o.kind==='range')for(const g of goals(o))if(dist[g]>=0&&dist[g]<bd){bd=dist[g];best=o}
  if(!best){chat('There is nowhere to cook. Light a fire or use the village range.','r');return}interact(best,'Cook')}
 
@@ -157,16 +201,16 @@ function addXp(k,base){const a=base*S.rate,old=L(k);S.xp[k]=Math.min(2e8,S.xp[k]
 function options(o){switch(o.kind){
  case 'tree':return[o.fallen?'Chop up':'Chop down','Examine'];case 'rock':return['Mine','Prospect','Examine'];case 'spot':return[SPOTS[o.type].opt,'Examine'];
  case 'range':case 'fire':return['Cook','Examine'];case 'bank':return['Bank','Examine'];case 'shop':return['Trade','Examine'];
- case 'guide':return['Talk-to','Examine'];default:return['Examine']}}
+ case 'guide':return['Talk-to','Examine'];case 'furnace':return['Smelt','Examine'];case 'anvil':return['Smith','Examine'];default:return['Examine']}}
 const EXAM={tree:'A commonly found tree.',oak:'A sturdy old oak.',willow:'Its branches trail in the water.',copper:'A rock with copper in it.',tin:'A rock with tin in it.',iron:'A rock with iron in it.',coal:'A rock with coal in it.',net:'Small fish are jumping here.',lure:'Trout are rising to the surface.',cage:'Deep water. Lobsters live here.'};
-function examine(o){let t;if(o.kind==='tree'||o.kind==='rock'||o.kind==='spot')t=EXAM[o.type];else if(o.kind==='range')t='A hot iron range. Burns less food than a fire.';else if(o.kind==='fire')t='Toasty.';else if(o.kind==='bank')t='Your belongings are safe in here.';else if(o.kind==='shop')t='Mara sells tools and buys whatever you gather.';else if(o.kind==='guide')t='He has lived in Ashvale longer than anyone.';else if(o.kind==='chicken'){t='Yep. Definitely a chicken.';say(o.g,'Bwaak!',2)}else t=o.x||'Nothing interesting.';
+function examine(o){let t;if(o.kind==='tree'||o.kind==='rock'||o.kind==='spot')t=EXAM[o.type];else if(o.kind==='range')t='A hot iron range. Burns less food than a fire.';else if(o.kind==='furnace')t='Hot enough to melt ore into bars.';else if(o.kind==='anvil')t='A heavy anvil. Hammer bars into tools here.';else if(o.kind==='fire')t='Toasty.';else if(o.kind==='bank')t='Your belongings are safe in here.';else if(o.kind==='shop')t='Mara sells tools and buys whatever you gather.';else if(o.kind==='guide')t='He has lived in Ashvale longer than anyone.';else if(o.kind==='chicken'){t='Yep. Definitely a chicken.';say(o.g,'Bwaak!',2)}else t=o.x||'Nothing interesting.';
  if(o.kind==='rock'&&o.dep)t='There is no ore left in this rock right now.';if(o.kind==='tree'&&o.dep)t='A stump. It will grow back.';else if(o.kind==='tree'&&o.fallen)t='A felled tree, ready to be chopped into logs.';chat(t)}
 function cancelAction(){P.action=null;P.pending=null;P.anim='idle';setTool(null);setAct('')}
 function walkTo(i,j){closeModal();cancelAction();const {dist,prev}=bfs(P.i,P.j);let g=ix(i,j);
  if(!inb(i,j)||dist[g]<0){let bd=1e9;g=-1;for(let k=0;k<W*H;k++)if(dist[k]>=0){const d=Math.hypot(k%W-i,((k/W)|0)-j);if(d<bd){bd=d;g=k}}}
  if(g<0)return;P.path=trace(prev,g);if(!P.path.length)P.path=[ix(P.i,P.j)];marker(g%W+.5,((g/W)|0)+.5,false)}
 function interact(o,opt){hideMenu();if(opt==='Examine')return examine(o);if(opt==='Prospect'){chat(o.dep?'There is currently no ore in this rock.':`This rock contains ${ITEMS[ROCKS[o.type].item].n.toLowerCase()}.`);return}
- if(mode&&!((o.kind==='bank'&&mode==='bank')||(o.kind==='shop'&&mode==='shop')))closeModal();
+ if(mode&&MODAL_OF[o.kind]!==mode)closeModal();
  P.action=null;P.anim='idle';setTool(null);
  if(o.kind==='tree'&&o.fallen&&!o.dep&&goTrunk(o))return;
  const gs=goals(o);const {dist,prev}=bfs(P.i,P.j);let best=-1,bd=1e9;for(const g of gs)if(dist[g]>=0&&dist[g]<bd){bd=dist[g];best=g}
@@ -185,9 +229,11 @@ function begin(o,opt){const k=o.kind;
   const min=Math.min(...sp.fish.map(f=>f[1]));if(L('fish')<min){setAct('');return chat(`You need a Fishing level of ${min} to fish here.`,'r')}if(full()){setAct('');return chat('Your pack is too full to hold any more fish.','r')}
   chat(o.type==='net'?'You cast out your net…':o.type==='lure'?'You cast out your line…':'You lower the pot into the water…');P.action={k:'fish',o,n:0};P.anim='fish';setTool(o.type==='net'?'net':o.type==='lure'?'rod':'pot');sfx('splash')}
  else if(k==='range'||k==='fire'){if(!S.inv.some(id=>COOK[id])){setAct('');return chat('You have nothing to cook.')}P.action={k:'cook',o,n:0};P.anim='cook';setTool('pan')}
+ else if(k==='furnace'){setAct('');if(!Object.keys(BARS).some(id=>canSmelt(id)>0))return chat('You have no ore to smelt. Copper and tin make bronze.');openModal('smelt')}
+ else if(k==='anvil'){setAct('');if(!METALS.some(([m])=>cnt(m+'_bar')))return chat('You have no metal bars to work. Smelt some at the furnace.');smMetal=null;openModal('smith')}
  else if(k==='bank'){setAct('');openModal('bank')}
  else if(k==='shop'){setAct('');openModal('shop');say(shopO.keeper.g,'Best tools this side of the lake.',3.5)}
- else if(k==='guide'){setAct('');const lines=['Welcome to Ashvale, traveller. The woods to the north-west are full of trees for chopping.','Oaks grow north of the village once you reach Woodcutting 15. Willows line the lake at 30.','The mine is down south. Copper and tin first; iron at 15 and coal at 30.','Fish along the lake shore. Nets work anywhere. Mara sells rods and lobster pots.','Burn your logs for Firemaking, then cook your catch. The range here burns less.','Sell what you gather to Mara and buy better tools. The bank chest is just north of here.'];
+ else if(k==='guide'){setAct('');const lines=['Welcome to Ashvale, traveller. The woods to the north-west are full of trees for chopping.','The furnace and anvil sit by the west road. Smelt copper and tin into bronze, then hammer out your own tools.','Oaks grow north of the village once you reach Woodcutting 15. Willows line the lake at 30.','The mine is down south. Copper and tin first; iron at 15 and coal at 30.','Fish along the lake shore. Nets work anywhere. Mara sells rods and lobster pots.','Burn your logs for Firemaking, then cook your catch. The range here burns less.','Sell what you gather to Mara and buy better tools. The bank chest is just north of here.'];
   const t=lines[S.talk%lines.length];S.talk++;dirtyF=true;say(guide.mesh,t,5);chat('Old Fennick: '+t,'n')}}
 function lightLog(k){const id=S.inv[k];const [req]=FMK[id];closeModal();
  if(L('fm')<req)return chat(`You need a Firemaking level of ${req} to light ${ITEMS[id].n.toLowerCase()}.`,'r');
@@ -218,6 +264,14 @@ function tick(){const t=now();
   o.dep=true;o.resp=t+r.resp;o.setDep(true);stop();if(full())chat('Your pack is now full.','r')}
  else if(a.k==='fish'){const sp=SPOTS[a.o.type];if(a.n%5)return;const l=L('fish');
   for(const [id,req,xp,lo,hi] of sp.fish){if(l>=req&&roll(lo,hi,l)){if(!addItem(id))return stop('Your pack is too full to hold any more fish.','r');chat(`You catch ${id==='raw_lobster'?'a lobster':id==='raw_shrimps'?'some shrimps':id==='raw_anchovies'?'some anchovies':'a '+ITEMS[id].n.toLowerCase().replace('raw ','')}.`);addXp('fish',xp);sfx('splash');if(full())stop('Your pack is too full to hold any more fish.','r');break}}}
+ else if(a.k==='smelt'){if(a.n%3===1)sfx('fire');if(a.n%3)return;const b=BARS[a.id];if(L('smith')<b.lvl||canSmelt(a.id)<1)return stop('You have run out of ore.');
+  for(const [o,q] of Object.entries(b.ores))for(let r=0;r<q;r++)S.inv[S.inv.indexOf(o)]=null;
+  if(Math.random()<b.ok(L('smith'))){addItem(a.id);addXp('smith',b.xp);chat(`You retrieve a ${ITEMS[a.id].n.toLowerCase()}.`);sfx('get')}else{chat('The ore is too impure and crumbles away.','r');dirty()}
+  if(--a.left<=0||canSmelt(a.id)<1)stop()}
+ else if(a.k==='smith'){const s=SMITH[a.id];if(a.n%2===0)sfx('smith');if(a.n%4)return;if(cnt(s.bar)<s.bars)return stop(`You need ${s.bars} ${ITEMS[s.bar].n.toLowerCase()}s for that.`);
+  for(let r=0;r<s.bars;r++)S.inv[S.inv.indexOf(s.bar)]=null;addItem(a.id);addXp('smith',s.xp);
+  chat(`You make ${/^[aeiou]/i.test(ITEMS[a.id].n)?'an':'a'} ${ITEMS[a.id].n.toLowerCase()}.`+((s.g==='axe'||s.g==='pickaxe')&&s.tier>S.tools[s.g==='axe'?'axe':'pick']?' Tap it in your pack to use it.':''),(s.g==='axe'||s.g==='pickaxe')?'g':undefined);
+  if(--a.left<=0||cnt(s.bar)<s.bars)stop()}
  else if(a.k==='cook'){const o=a.o;if(!objs.includes(o))return stop('The fire has burned out.','r');if(a.n%4)return;const l=L('cook');
   const k=S.inv.findIndex(id=>COOK[id]&&l>=COOK[id][1]);if(k<0){const any=S.inv.find(id=>COOK[id]);return stop(any?`You need a Cooking level of ${COOK[any][1]} to cook ${ITEMS[any].n.toLowerCase().replace('raw ','')}.`:'You have finished cooking.',any?'r':'')}
   const [out,req,xp,stp]=COOK[S.inv[k]];let p=l>=stp?0:.04+.4*(stp-l)/Math.max(1,stp-req);if(o.kind==='range')p*=.85;

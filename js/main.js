@@ -12,12 +12,13 @@ function frame(tn){requestAnimationFrame(frame);const dt=Math.min(.1,(tn-last)/1
  P.moving=false;if(P.path.length){const n=P.path[0],tx=n%W+.5,tz=((n/W)|0)+.5,dx=tx-P.x,dz=tz-P.z,d=Math.hypot(dx,dz),st=3.4*dt;P.moving=d>.01;
   if(d>.001)P.face=Math.atan2(dx,dz);
   if(d<=st){P.x=tx;P.z=tz;P.path.shift();P.i=n%W;P.j=(n/W)|0;if(!P.path.length){P.moving=false;arrive()}}else{P.x+=dx/d*st;P.z+=dz/d*st}
-  if(mode&&(mode==='bank'||mode==='shop')){const o=objs.find(q=>q.kind===mode);if(o&&Math.hypot(o.i+.5-P.x,o.j+.5-P.z)>2.2)closeModal()}}
+  if(mode){const o=mode==='smelt'?furnaceO:mode==='smith'?anvilO:objs.find(q=>q.kind===mode);if(o&&Math.hypot(o.i+.5-P.x,o.j+.5-P.z)>2.2)closeModal()}}
  let df=P.face-P.rot;df=Math.atan2(Math.sin(df),Math.cos(df));P.rot+=df*Math.min(1,dt*12);
- pl.g.position.set(P.x,gy(P.x,P.z),P.z);pl.g.rotation.y=P.rot;
+ {const st=P.action&&!P.path.length&&(P.action.k==='smith'||P.action.k==='smelt')?.32:0;P.step=(P.step||0)+(st-(P.step||0))*Math.min(1,dt*5);
+  const sx=P.x+Math.sin(P.rot)*P.step,sz=P.z+Math.cos(P.rot)*P.step;pl.g.position.set(sx,gy(sx,sz),sz);pl.g.rotation.y=P.rot}
  // animation
  const t=clk;
- if(P.rig){const R=P.rig,want=P.moving?'walk':({wc:'chop',buck:'buck',mine:'mine',fish:'fish',cook:'cook',fm:'firemaking'}[P.anim]||'idle');
+ if(P.rig){const R=P.rig,want=P.moving?'walk':({wc:'chop',buck:'buck',mine:'mine',fish:'fish',cook:'cook',fm:'firemaking',smelt:'cook',smith:'smith'}[P.anim]||'idle');
   if(want!==R.clip&&R.acts[want]){const from=R.acts[R.clip],to=R.acts[want];to.reset().play();if(from)to.crossFadeFrom(from,.2,false);R.clip=want}
   R.mixer.update(dt)}
  else{const p=P.parts;let lL=0,lR=0,kL=0,kR=0,aL=0,aR=0,eL=-.12,eR=-.12,by=0,lean=0,hy=0;
@@ -25,7 +26,7 @@ function frame(tn){requestAnimationFrame(frame);const dt=Math.min(.1,(tn-last)/1
  else if(P.anim==='wc'||P.anim==='buck'){const w=Math.sin(t*6.5);aR=-1.4+w*1.05;eR=-.25-Math.max(0,w)*.4;aL=-.7+w*.35;eL=-.9;lean=.1+w*.05;kL=kR=.15}
  else if(P.anim==='mine'){const w=Math.sin(t*7.5);aR=-1.55+w*1.1;eR=-.2-Math.max(0,w)*.5;aL=-1.1+w*.4;eL=-.8;lean=.2+w*.08;kL=kR=.25;by=-.03}
  else if(P.anim==='fish'){aR=-1.0+Math.sin(t*1.8)*.08;eR=-.5;aL=-.7;eL=-1.0;hy=-.15}
- else if(P.anim==='cook'){aR=-.9+Math.sin(t*5)*.12;aL=-.9-Math.sin(t*5)*.12;eL=eR=-.9;lean=.12;hy=-.25}
+ else if(P.anim==='cook'||P.anim==='smelt'||P.anim==='smith'){aR=-.9+Math.sin(t*5)*.12;aL=-.9-Math.sin(t*5)*.12;eL=eR=-.9;lean=.12;hy=-.25}
  else if(P.anim==='fm'){aR=-.6+Math.sin(t*10)*.3;aL=-.6-Math.sin(t*10)*.3;eL=eR=-.9;lean=.4;by=-.24;lL=lR=-1.25;kL=kR=1.9;hy=-.2}
  else{const b=Math.sin(t*2);aL=b*.03;aR=-b*.03;eL=eR=-.15-b*.02;by=b*.004;hy=Math.sin(t*.7)*.08}
  const k=Math.min(1,dt*16),ease=(o,v)=>{o.x+=(v-o.x)*k};
@@ -51,7 +52,7 @@ function frame(tn){requestAnimationFrame(frame);const dt=Math.min(.1,(tn-last)/1
  ct.lerp(v3.set(P.x,gy(P.x,P.z)+.8,P.z),Math.min(1,dt*8));const cp=Math.cos(cam.pitch);
  camera.position.set(ct.x+Math.sin(cam.yaw)*cp*cam.dist,ct.y+Math.sin(cam.pitch)*cam.dist,ct.z+Math.cos(cam.yaw)*cp*cam.dist);camera.lookAt(ct);
  if(shake>0){shake=Math.max(0,shake-dt);const q=shake*.25;camera.position.x+=(Math.random()-.5)*q;camera.position.y+=(Math.random()-.5)*q}
- sun.position.set(ct.x+9,ct.y+18,ct.z+5);sun.target.position.copy(ct);
+ updateDayNight(dt);
  // overheads
  const tn2=now();for(let n=ohs.length-1;n>=0;n--){const o=ohs[n];if(tn2>o.until){o.el.remove();ohs.splice(n,1);continue}o.obj.getWorldPosition(v3);v3.y+=o.obj===pl.g?1.75:1.85;v3.project(camera);
   o.el.style.display=v3.z>1?'none':'';o.el.style.left=((v3.x+1)/2*innerWidth)+'px';o.el.style.top=((1-v3.y)/2*innerHeight)+'px'}
@@ -67,7 +68,7 @@ addEventListener('visibilitychange',()=>{if(document.hidden){dirtyF=true;save()}
 addEventListener('pagehide',()=>{dirtyF=true;save()});
 function boot(d){let s=d&&d.xp?d:null;if(!s){try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
  const fresh=!(s&&s.xp);
- if(!fresh){Object.assign(S,s);S.xp=Object.assign({wc:0,fm:0,fish:0,cook:0,mine:0},s.xp);S.tools=Object.assign({axe:0,pick:0,rod:false,pot:false},s.tools);S.inv=(s.inv||[]).slice(0,28).map(v=>ITEMS[v]?v:null);while(S.inv.length<28)S.inv.push(null);S.bank=s.bank||{}}
+ if(!fresh){Object.assign(S,s);S.xp=Object.assign({wc:0,fm:0,fish:0,cook:0,mine:0,smith:0},s.xp);if(s.dn===undefined)S.dn=true;S.tools=Object.assign({axe:0,pick:0,rod:false,pot:false},s.tools);S.inv=(s.inv||[]).slice(0,28).map(v=>ITEMS[v]?v:null);while(S.inv.length<28)S.inv.push(null);S.bank=s.bank||{}}
  if((s&&s.mapv||1)<2)S.pos=SPAWN.slice();S.mapv=2;let [i,j]=S.pos||SPAWN;if(!inb(i,j)||blk[ix(i,j)]){[i,j]=SPAWN}P.i=i;P.j=j;P.x=i+.5;P.z=j+.5;ct.set(P.x,gy(P.x,P.z)+.8,P.z);
  renderInv();renderSet();layout();
  if(fresh){chat('Welcome to Ashvale.','g');chat('Tap to walk. Tap a tree, rock or fishing spot to train. Hold for more options.');chat('Drag to turn the camera, pinch to zoom. Talk to Old Fennick for tips.','n');setTimeout(()=>say(guide.mesh,'Over here, traveller!',4),900)}
